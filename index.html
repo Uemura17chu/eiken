@@ -47,6 +47,10 @@ h2{font-size:20px;margin:0 0 8px}
 .dlg div{display:flex;gap:8px;font-size:19px}
 .dlg b{flex:none;width:1.6em}
 .passage{white-space:pre-wrap;font-size:19px;line-height:1.7;background:#fffefa;border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+
+.reading-scene{display:block;float:right;width:clamp(88px,25%,155px);aspect-ratio:1;margin:0 0 8px 13px;border-radius:10px;background-color:#eef5ee;background-size:400% 400%;background-repeat:no-repeat;box-shadow:0 1px 4px #163c4124}
+.passage.with-scene{display:flow-root}
+@media(max-width:420px){.reading-scene{width:clamp(76px,26%,110px);margin-left:9px}}
 .fb{margin-top:12px;padding:12px 14px;border-radius:14px;font-size:16px}
 .fb.ok{background:var(--okbg)}.fb.ng{background:var(--ngbg)}
 .fb h3{margin:0 0 4px;font-size:20px}
@@ -439,11 +443,19 @@ function tilesQ(top, list, onFill, end, done, letters, fullText){
   };
 }
 // R4 読んで答える
+const READING_SCENES = {"x26_r4_2_001":["2",0,0],"x26_r4_2_002":["2",1,0],"x26_r4_2_003":["2",2,0],"x26_r4_2_004":["2",3,0],"x26_r4_2_005":["2",0,1],"x26_r4_2_006":["2",1,1],"x26_r4_2_007":["2",2,1],"x26_r4_2_008":["2",3,1],"x26_r4_2_009":["2",0,2],"x26_r4_2_010":["2",1,2],"x26_r4_2_011":["2",2,2],"x26_r4_2_012":["2",3,2],"x26_r4_2_013":["2",0,3],"x26_r4_2_014":["2",1,3],"x26_r4_2_015":["2",2,3],"x26_r4_2_016":["2",3,3],"r3_1":["3",0,0],"r3_2":["3",1,0],"x26_r4_3_001":["3",2,0],"x26_r4_3_002":["3",3,0],"x26_r4_3_003":["3",0,1],"x26_r4_3_004":["3",1,1],"x26_r4_3_005":["3",2,1],"x26_r4_3_006":["3",3,1],"x26_r4_3_007":["3",0,2],"x26_r4_3_008":["3",1,2],"x26_r4_3_009":["3",2,2],"x26_r4_3_010":["3",3,2],"x26_r4_3_011":["3",0,3],"x26_r4_3_012":["3",1,3],"x26_r4_3_013":["3",2,3],"x26_r4_3_014":["3",3,3],"r4_1":["4",0,0],"r4_2":["4",1,0],"x26_r4_4_001":["4",2,0],"x26_r4_4_002":["4",3,0],"x26_r4_4_003":["4",0,1],"x26_r4_4_004":["4",1,1],"x26_r4_4_005":["4",2,1],"x26_r4_4_006":["4",3,1],"x26_r4_4_007":["4",0,2],"x26_r4_4_008":["4",1,2],"x26_r4_4_009":["4",2,2],"x26_r4_4_010":["4",3,2],"x26_r4_4_011":["4",0,3],"x26_r4_4_012":["4",1,3],"x26_r4_4_013":["4",2,3],"x26_r4_4_014":["4",3,3],"rp_1":["p2",0,0],"rp_2":["p2",1,0],"x26_r4_p2_001":["p2",2,0],"x26_r4_p2_002":["p2",3,0],"x26_r4_p2_003":["p2",0,1],"x26_r4_p2_004":["p2",1,1],"x26_r4_p2_005":["p2",2,1],"x26_r4_p2_006":["p2",3,1],"x26_r4_p2_007":["p2",0,2],"x26_r4_p2_008":["p2",1,2],"x26_r4_p2_009":["p2",2,2],"x26_r4_p2_010":["p2",3,2],"x26_r4_p2_011":["p2",0,3],"x26_r4_p2_012":["p2",1,3],"x26_r4_p2_013":["p2",2,3],"x26_r4_p2_014":["p2",3,3]};
+function readingScene(id) {
+  const cell = READING_SCENES[id];
+  if (!Array.isArray(cell)) return "";
+  const [grade, col, row] = cell;
+  const stops = ["0%","33.333333%","66.666667%","100%"];
+  return `<span class="reading-scene" aria-hidden="true" style="background-image:url('reading-scenes-${grade}-v1.webp');background-position:${stops[col]} ${stops[row]}"></span>`;
+}
 function showR4(it){
   let qi = 0;
   const draw = () => {
     const q = it.qs[qi], order = shuffle([0, 1, 2, 3]);
-    app.innerHTML = header() + `<div class="card"><p class="qtext">${esc(it.title)}を読んで、質問に答えよう。</p><div class="passage en"><b>${esc(it.text.split("\n")[0])}</b>
+    app.innerHTML = header() + `<div class="card"><p class="qtext">${esc(it.title)}を読んで、質問に答えよう。</p><div class="passage en with-scene">${readingScene(it.id)}<b>${esc(it.text.split("\n")[0])}</b>
 ${esc(it.text.split("\n").slice(1).join("\n"))}</div>
     <p class="en qtext">Q${qi + 1}. ${esc(q.q)}</p>
     <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(q.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
