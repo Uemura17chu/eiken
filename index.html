@@ -33,7 +33,7 @@ h2{font-size:20px;margin:0 0 8px}
 .lvls button{flex-direction:column;min-height:76px}
 .lvls small{font-weight:600;color:var(--sub);font-size:13px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:var(--sub);font-size:15px}
-.dots{display:flex;gap:5px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.ok{background:var(--ok)}.dots i.ng{background:var(--ng)}.dots i.now{background:#f3b98f}
+.dots{display:flex;gap:5px;max-width:60%;justify-content:flex-end;flex-wrap:wrap}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.ok{background:var(--ok)}.dots i.ng{background:var(--ng)}.dots i.now{background:#f3b98f}
 .qimg{width:100%;border-radius:14px;aspect-ratio:3/2;object-fit:cover;display:block;margin-bottom:10px;background:#e8edf5}
 .opts{display:grid;gap:10px;margin-top:10px}
 .opt{justify-content:flex-start;text-align:left;font-size:19px;padding:10px 14px;min-height:56px}
@@ -90,22 +90,23 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}f
 <script src="https://uemura17chu.github.io/Tango-test/tango_travel/js/core.js?v=2.36"></script>
 <script src="data.js?v=2"></script>
 <script src="exp.js?v=1"></script>
+<script src="expansion.js?v=20261209a"></script>
 <script>
 {
 const KEY = "tt_kyu_v1", SET_N = 5;
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const LV = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級" };
-const LV_ORDER = ["5","4","3","p2"];
+const LV = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級" };
+const LV_ORDER = ["5","4","3","p2","2"];
 const COURSES = [
   { id:"L2", skill:"listen", name:"会話の返事を選ぶ", desc:"話しかけられたら、何て返す？", lv:["5","4","3","p2"] },
   { id:"L3", skill:"listen", name:"会話から情報をつかむ", desc:"2人の会話を聞いて、質問に答える", lv:["5","4","3","p2"] },
   { id:"L4", skill:"listen", name:"短い話を聞きとる", desc:"お知らせや話を聞いて答える", lv:["4","3","p2"] },
-  { id:"R1", skill:"read", name:"単語・文法", desc:"（　）に合うことばを選ぶ", lv:["5","4","3","p2"] },
-  { id:"R2", skill:"read", name:"会話の続き", desc:"会話を読んで、合う返事を選ぶ", lv:["5","4","3","p2"] },
-  { id:"R3", skill:"read", name:"語順を組み立てる", desc:"タイルをならべて英文を作る", lv:["5","4","3","p2"] },
-  { id:"R4", skill:"read", name:"読んで答える", desc:"お知らせ・メール・文章を読む", lv:["4","3","p2"] },
+  { id:"R1", skill:"read", name:"単語・文法", desc:"（　）に合うことばを選ぶ", lv:["5","4","3","p2","2"] },
+  { id:"R2", skill:"read", name:"会話の続き", desc:"会話を読んで、合う返事を選ぶ", lv:["5","4","3","p2","2"] },
+  { id:"R3", skill:"read", name:"語順を組み立てる", desc:"タイルをならべて英文を作る", lv:["5","4","3","p2","2"] },
+  { id:"R4", skill:"read", name:"読んで答える", desc:"お知らせ・メール・文章を読む", lv:["4","3","p2","2"] },
 ];
 
 // ---------- 記録（この端末だけ） ----------
@@ -165,14 +166,16 @@ function home(){
   app.innerHTML = `<img class="cover" src="img/cover.webp" alt="" onerror="this.remove()">
   <div class="card row" style="justify-content:space-around;text-align:center;background:var(--hi)"><div><div style="font-size:26px;font-weight:900">⭐ ${allStars}<small style="font-size:14px"> / ${maxStars}</small></div><div class="sub">あつめた星</div></div><div><div style="font-size:26px;font-weight:900">🔥 ${streak}日</div><div class="sub">つづけた日数</div></div></div>
   <div class="card"><h1>級別英語練習</h1>
-  <p class="sub">5級〜準2級。自分に合うところから、聞く・読む・ならべる練習ができます。<b>無料</b>・コインはいりません。記録はこの端末の中だけです。</p>
+  <p class="sub">5級〜2級。自分に合うところから、聞く・読む・ならべる練習ができます。<b>無料</b>・コインはいりません。記録はこの端末の中だけです。</p>
   <h2 style="margin-top:12px">目標の級</h2>
   <div class="targets">${LV_ORDER.map(l => `<button data-tg="${l}" class="${tg === l ? "sel" : ""}">${LV[l]}</button>`).join("")}</div>
   <p class="sub">目標より下の級の問題は、ちょっとむずかしい答え方（つづりで答える など）になります。</p></div>
-  <div class="card" style="background:var(--lav)"><h2>🪙 単語トラベルのコイン</h2>${ttOK() ? `<p style="margin:0">5問のセットを終えたら：<b>+${SET_COIN}</b><br>やり直し（前にやった問題が多いセット）：1日<b>${REPEAT_MAX}</b>コインまで<br>レベルの★がふえたら：<b>+${STAR_BONUS}</b></p><p class="sub">今日のやり直しコイン：${(r.rep && r.rep.d === today() ? r.rep.n : 0)} / ${REPEAT_MAX}</p>` : `<p style="margin:0">単語トラベルで出席番号を登録すると、正解でコインがもらえるよ。<br><span class="sub">（単語トラベルと同じブラウザで開いてね）</span></p>`}</div>
+  <div class="card" style="background:var(--lav)"><h2>🪙 単語トラベルのコイン</h2>${ttOK() ? `<p style="margin:0">1セットを終えたら：<b>+${SET_COIN}</b><br>やり直し（前にやった問題が多いセット）：1日<b>${REPEAT_MAX}</b>コインまで<br>レベルの★がふえたら：<b>+${STAR_BONUS}</b></p><p class="sub">今日のやり直しコイン：${(r.rep && r.rep.d === today() ? r.rep.n : 0)} / ${REPEAT_MAX}</p>` : `<p style="margin:0">単語トラベルで出席番号を登録すると、セットの完了でコインがもらえるよ。<br><span class="sub">（単語トラベルと同じブラウザで開いてね）</span></p>`}</div>
   <div class="card"><h2>🎧 聞く</h2><div class="courses">${COURSES.filter(c => c.skill === "listen").map(courseBtn).join("")}</div></div>
   <div class="card"><h2>📖 読む・ならべる</h2><div class="courses">${COURSES.filter(c => c.skill === "read").map(courseBtn).join("")}</div></div>
-  <p class="sub" style="text-align:center">本番の問題の形は、<a href="https://www.eiken.or.jp/eiken/exam/" target="_blank" rel="noopener">検定協会のページ</a>で見られます。</p>`;
+  <div class="card"><h2>✍️ 2級レベル・書いて考える</h2><p class="sub">英文要約・意見を書く練習。自動採点はありません。</p><button id="write2">書く練習へ</button></div>
+  <p class="sub" style="text-align:center">ここでの練習はオリジナルです。参考：<a href="https://www.eiken.or.jp/eiken/exam/" target="_blank" rel="noopener">英検の出題形式</a>・<a href="https://www.pref.osaka.lg.jp/documents/129117/r6_eitangosyu.pdf" target="_blank" rel="noopener">大阪版 中学校で学ぶ英単語集</a></p>`;
+  $("#write2").onclick = writingHome;
   app.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { const r = rec(); r.target = b.dataset.tg; save(r); home(); });
   app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => levels(b.dataset.c));
   window.scrollTo(0, 0);
@@ -184,8 +187,8 @@ function courseBtn(c){
 function levels(cid){
   const c = COURSES.find(x => x.id === cid);
   app.innerHTML = `<div class="card"><h1>${c.name}</h1><p class="sub">${c.desc}</p>
-  <h2 style="margin-top:10px">むずかしさを選ぼう</h2>
-  <div class="lvls">${c.lv.map(l => { const s = stat(cid, l); return `<button data-l="${l}"><span>${LV[l]}レベル</span><span style="color:#e0a400;letter-spacing:2px">${"★".repeat(s.best || 0)}${"☆".repeat(3 - (s.best || 0))}</span><small>${s.n ? `正解 ${s.ok}/${s.n}` : "まだ"}</small></button>`; }).join("")}</div>
+  <h2 style="margin-top:10px">むずかしさを選ぼう</h2>${c.skill === "read" ? `<p class="sub">まだ解いていない問題を優先し、まちがえた問題もときどき出ます。</p>` : ""}
+  <div class="lvls">${c.lv.map(l => { const s = stat(cid, l), bank = KYU[cid][l] || [], count = cid === "R4" ? bank.reduce((n, p) => n + p.qs.length, 0) : bank.length; return `<button data-l="${l}"><span>${LV[l]}レベル</span><span style="color:#e0a400;letter-spacing:2px">${"★".repeat(s.best || 0)}${"☆".repeat(3 - (s.best || 0))}</span><small>${s.n ? `正解 ${s.ok}/${s.n}` : "まだ"} · 全${count}問</small></button>`; }).join("")}</div>
   <p style="margin-top:14px"><button id="bk">← コースを選びなおす</button></p></div>`;
   app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => start(cid, b.dataset.l));
   $("#bk").onclick = home;
@@ -194,12 +197,51 @@ function levels(cid){
 
 // ---------- 練習 ----------
 let S = null;
+const readId = (cid, id) => cid + ":" + id;
+function readPool(cid, lv, bank, rec, count) {
+  const seen = rec.seen || {}, retry = rec.readReview || {};
+  const ids = it => cid === "R4" ? it.qs.map((_, j) => readId(cid, it.id) + ":" + j) : [readId(cid, it.id)];
+  const ranked = shuffle(bank);
+  const fresh = [], mistakes = [], done = [];
+  for (const it of ranked) {
+    const qids = ids(it);
+    if (qids.some(id => !seen[id])) fresh.push(it);
+    else if (qids.some(id => retry[id]?.ok === false)) mistakes.push(it);
+    else done.push(it);
+  }
+  mistakes.sort((a, b) => latest(a) - latest(b));
+  done.sort((a, b) => latest(a) - latest(b));
+  function latest(it) { return Math.max(...ids(it).map(id => retry[id]?.at || 0)); }
+  if (count === 1) {
+    const mixReview = mistakes.length && ((rec.stats || {})[cid + "_" + lv]?.sets || 0) % 3 === 2;
+    return [mixReview ? mistakes[0] : fresh[0] || mistakes[0] || done[0]].filter(Boolean);
+  }
+  const selected = [];
+  function take(pool, n, distinct) {
+    const topics = new Set(selected.map(x => x.topic).filter(Boolean));
+    for (let i = 0; i < pool.length && n > 0 && selected.length < count;) {
+      const it = pool[i];
+      if (distinct && it.topic && topics.has(it.topic)){ i++; continue; }
+      selected.push(it); pool.splice(i,1); n--;
+      if (it.topic) topics.add(it.topic);
+    }
+  }
+  if (fresh.length && mistakes.length) take(mistakes, Math.min(2, Math.floor(count / 5)), true);
+  take(fresh, count, true); take(fresh, count, false);
+  take(mistakes, count, true); take(mistakes, count, false);
+  take(done, count, true); take(done, count, false);
+  return shuffle(selected);
+}
 function start(cid, lv){
   const bank = KYU[cid][lv];
   let items;
   if (cid === "L2"){ items = shuffle(bank.filter(x => !x.rev)).slice(0, SET_N); }
-  else if (cid === "R4"){ items = shuffle(bank).slice(0, 1); }
-  else items = shuffle(bank).slice(0, SET_N);
+  else if (cid.startsWith("L")) items = shuffle(bank).slice(0, SET_N);
+  else if (cid === "R4") items = readPool(cid, lv, bank, rec(), 1);
+  else {
+    const count = lv === "p2" || lv === "2" ? ({ R1:20, R2:15, R3:10 }[cid]) : 10;
+    items = readPool(cid, lv, bank, rec(), count);
+  }
   const total = cid === "R4" ? items[0].qs.length : items.length;
   S = { cid, lv, items, i: 0, ok: 0, n: 0, newQ: 0, total, res: [], extra: 0, target: rec().target || "3" };
   show();
@@ -217,7 +259,7 @@ function show(){
   addChk();
   window.scrollTo(0, 0);
 }
-function mark(ok){ const qid = S.cid + ":" + S.items[S.i].id + (S.cid === "R4" ? ":" + S.n : ""); const r = rec(); r.seen = r.seen || {}; if (!r.seen[qid]){ r.seen[qid] = 1; S.newQ++; save(r); } S.res[S.n] = ok; S.n++; if (ok) S.ok++; S.answered = true; S.lastOk = ok; tone(ok); setTimeout(() => { const c = $("#chkrow"); if (c && ok) c.remove(); }, 0); }
+function mark(ok){ const qid = readId(S.cid, S.items[S.i].id) + (S.cid === "R4" ? ":" + S.qi : ""); const r = rec(); r.seen = r.seen || {}; const isNew = !r.seen[qid]; if (isNew){ r.seen[qid] = 1; S.newQ++; } if (S.cid.startsWith("R")){ r.readReview = r.readReview || {}; r.readReview[qid] = { ok, at:Date.now() }; } if (isNew || S.cid.startsWith("R")) save(r); S.res[S.n] = ok; S.n++; if (ok) S.ok++; S.answered = true; S.lastOk = ok; tone(ok); setTimeout(() => { const c = $("#chkrow"); if (c && ok) c.remove(); }, 0); }
 let ac = null;
 function tone(ok){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const f = ok ? [784, 1047] : [220]; f.forEach((hz, k) => { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = hz; o.type = ok ? "sine" : "square"; v.gain.setValueAtTime(ok ? .15 : .06, ac.currentTime + k * .09); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + k * .09 + .25); o.connect(v).connect(ac.destination); o.start(ac.currentTime + k * .09); o.stop(ac.currentTime + k * .09 + .3); }); }catch(e){} }
 function nextBtn(){ return `<p style="text-align:center;margin-top:12px"><button class="main" id="nx" style="min-width:200px">${S.i + 1 >= S.items.length ? "結果を見る" : "次へ ▶"}</button></p>`; }
@@ -323,7 +365,7 @@ function showR1(it){
   // words
   const full = it.t.replace("(   )", ans).replace(/^A: |　B: .*$/g, "");
   const words = toWords(full);
-  tilesQ(header() + `<div class="card"><p class="note">目標が準2級なので、文をまるごと組み立てよう</p><p class="qtext">（　）に合う単語を考えながら、文をならべよう。</p><p class="sent en">${sentHTML(it.t)}</p><p class="sub">選択肢：${shuffle(it.o).map(o => `<span class="en">${esc(o)}</span>`).join(" ／ ")}</p>`,
+  tilesQ(header() + `<div class="card"><p class="note">目標が${LV[S.target]}なので、文をまるごと組み立てよう</p><p class="qtext">（　）に合う単語を考えながら、文をならべよう。</p><p class="sent en">${sentHTML(it.t)}</p><p class="sub">選択肢：${shuffle(it.o).map(o => `<span class="en">${esc(o)}</span>`).join(" ／ ")}</p>`,
     words.list, null, words.end, ok => fbR1(ok, it), false, full);
 }
 function fbR1(ok, it){
@@ -348,19 +390,20 @@ function showR2(it){
   S.reveal = () => pick(-1, null);
 }
 // R3 語順
-const PROPER = /^(I|Hokkaido|Canada|English|Japan|Osaka|Kyoto|Tokyo)$/;
+const PROPER = /^(I|I[’'].+|Hokkaido|Canada|English|Japan|Osaka|Kyoto|Tokyo|Hana|Ken|Mina|Yui|Saki|Maya|Reina|Nara|Aki)$/;
 function toWords(en){
   const end = /[?.!]$/.test(en) ? en.slice(-1) : "";
   const list = en.replace(/[?.!]$/, "").split(" ").map((w, i) => i === 0 && !PROPER.test(w) ? w.toLowerCase() : w);
   return { list, end };
 }
+const readAudio = it => it.id.startsWith("x26_") ? null : it.id + ".mp3";
 function showR3(it){
   const w = toWords(it.en);
   tilesQ(header() + `<div class="card"><p class="qtext">日本語に合うように、タイルを順にタップしよう。</p><p class="sent">${esc(it.ja)}</p>`,
     w.list, null, w.end, ok => {
       $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "✔ できた！（まちがいあり）"}</h3><p class="en" style="font-size:20px"><b>${esc(it.en)}</b></p><button class="play" id="pa">🔊 聞く</button></div>` + nextBtn();
-      $("#pa").onclick = () => playSeq([[it.id + ".mp3", it.en, "f"]]);
-      playSeq([[it.id + ".mp3", it.en, "f"]]);
+      $("#pa").onclick = () => playSeq([[readAudio(it), it.en, "f"]]);
+      playSeq([[readAudio(it), it.en, "f"]]);
       bindNext();
     }, false, it.en);
 }
@@ -459,7 +502,7 @@ function openExplain(){
     if (S.cid === "L2") playSeq([[it.id + "_a.mp3", it.a, it.v, 500], [it.id + "_" + (it.ans + 1) + ".mp3", it.o[it.ans], other(it.v)]]);
     else if (S.cid === "L3") playSeq([...it.d.map((l, j) => [it.id + "_" + (j + 1) + ".mp3", l[1], l[0], 350]), [it.id + "_q.mp3", "Question. " + it.q, "f"]]);
     else if (S.cid === "L4") playSeq([[it.id + "_s.mp3", it.s, it.v, 500], [it.id + "_q.mp3", "Question. " + it.q, other(it.v)]]);
-    else if (S.cid === "R3") playSeq([[it.id + ".mp3", it.en, "f"]]);
+    else if (S.cid === "R3") playSeq([[readAudio(it), it.en, "f"]]);
   };
 }
 
@@ -479,11 +522,45 @@ function result(){
   app.innerHTML = `<div class="card" style="text-align:center"><h1>${ci.name}・${LV[S.lv]}</h1>
   <p class="stars" style="color:#e0a400">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</p><p class="big">${S.ok} / ${S.n}</p>${newBest ? `<p class="note" style="font-size:17px">🎉 ${LV[S.lv]}レベルの星が ${stars} こになった！</p>` : ""}<p>${msg}</p><p class="sub">🔥 ${dy.streak}日つづけて練習中</p>${ttOK() ? (got ? `<p class="note" style="font-size:17px">🪙 単語トラベルのコイン +${got}${bonus ? `（★ボーナス +${bonus}）` : ""}${sc.repeat ? "（やり直し）" : ""}</p>` : `<p class="sub">やり直しのコインは、今日はもう上限（${REPEAT_MAX}）です。やり直しはえらい！</p>`) : ""}
   <p class="sub">このレベルの合計：${s.ok} / ${s.n} 問正解（${s.sets}回目）</p>
-  <div class="row" style="justify-content:center;margin-top:10px"><button class="main" id="again">もう一度</button>${stars === 3 && nextLv ? `<button id="up">${LV[nextLv]}レベルへ ▶</button>` : ""}<button id="hm">コースを選ぶ</button></div></div>`;
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="main" id="again">${S.cid.startsWith("R") ? "同じコースの次の問題 ▶" : "もう一度"}</button>${stars === 3 && nextLv ? `<button id="up">${LV[nextLv]}レベルへ ▶</button>` : ""}<button id="hm">コースを選ぶ</button></div></div>`;
   $("#again").onclick = () => start(S.cid, S.lv);
   $("#up")?.addEventListener("click", () => start(S.cid, nextLv));
   $("#hm").onclick = home;
   window.scrollTo(0, 0);
+}
+const WRITE2 = [
+ {kind:"英文要約", target:"45〜55語を目安に、主な内容を自分の言葉でまとめよう。",
+  text:"Some libraries have started lending tools as well as books. This gives people a chance to complete small repairs without buying expensive equipment that they may use only once. It can also bring new visitors into the library. However, lending tools requires more work than lending books. Staff have to check whether each tool is safe when it comes back, and some users need help learning how to use it. To deal with these issues, one library created short instruction videos and set aside time for safety checks. The project is popular, though the library needs additional staff during busy weeks.",
+  points:"利点（買わずに使える・新しい利用者）と課題（安全点検・使い方の支援）の両方を書いた？",
+  model:"Some libraries lend tools so that people can make repairs without buying costly equipment. The service may attract new users, but staff must check returned tools and teach people to use them safely. Instruction videos and scheduled checks help, although extra staff may be needed during busy periods."},
+ {kind:"英文要約", target:"45〜55語を目安に、主な内容を自分の言葉でまとめよう。",
+  text:"At some schools, students help look after small gardens. Supporters say this allows children to see where food comes from and gives classes a practical way to learn about plants. Students who do not usually work together can share jobs like collecting seeds and keeping records. Yet these projects can be hard to keep running in the summer, when many students are away. Some schools invite families to help on a rotating schedule. Others grow plants that need less water. The choice depends on the local climate and the number of people who can volunteer.",
+  points:"学ぶ機会と協力の利点、夏の維持の難しさ、対策を書いた？",
+  model:"School gardens help children learn how food grows and encourage them to cooperate. However, looking after plants during the summer holidays can be difficult. Depending on their climate and the number of available volunteers, schools may ask families to take turns helping or choose plants that need less water."},
+ {kind:"意見を書く", target:"80〜100語を目安に、自分の意見と理由を二つ書こう。",
+  text:"Should towns provide more free places where teenagers can study or meet after school? Points: cost / safety / access",
+  points:"最初に賛成・反対を明示し、二つの異なる理由とそれぞれの説明を添えた？",
+  model:"I think towns should provide more free places for teenagers to use after school. First, not every student has a quiet place to study at home. A public room with desks and internet access would give those students a better chance to finish their work. Second, shared spaces can help young people meet others with similar interests without paying for a cafe. For example, they could start a reading group or plan a volunteer event. Towns could control costs by using rooms that are already available in libraries and community centers."},
+ {kind:"意見を書く", target:"80〜100語を目安に、自分の意見と理由を二つ書こう。",
+  text:"Should more stores offer a discount to customers who bring their own containers? Points: waste / convenience / business costs",
+  points:"二つの理由が同じ話の言い換えになっていない？ 具体例や対策はある？",
+  model:"I think more stores should offer discounts to people who bring their own containers. First, this would encourage customers to use the same containers many times. If fewer cups and boxes are thrown away, stores can produce less waste. Second, some stores may spend less money on packaging. They can share part of that saving with customers through a small discount. Using personal containers can be difficult during busy times, so stores should start with simple items such as drinks. This would make the change easier for both workers and customers."}
+];
+function writingHome(){
+  stopAll();
+  app.innerHTML = `<div class="card"><h1>2級レベル・書く練習</h1><p class="sub">オリジナルの自主練習です。答案は送信せず、自動採点も行いません。</p><div class="lvls">${WRITE2.map((p,i)=>`<button data-wr="${i}">${p.kind} ${1+i%2}</button>`).join("")}</div><p><button id="bk">← コースへ戻る</button></p></div>`;
+  $("#bk").onclick=home; app.querySelectorAll("[data-wr]").forEach(b=>b.onclick=()=>writingOne(+b.dataset.wr));
+  window.scrollTo(0,0);
+}
+function writingOne(i){
+  const p = WRITE2[i];
+  app.innerHTML = `<div class="card"><h1>${p.kind}</h1><p>${esc(p.target)}</p><div class="passage en">${esc(p.text)}</div>
+    <p><label for="draft">自分の英文</label><textarea id="draft" class="en" spellcheck="false" rows="8" style="display:block;width:100%;font:inherit" placeholder="ここに書く（画面を離れると消えます）"></textarea></p>
+    <p id="words" aria-live="polite">0語</p><details><summary>書いたあとに、確認ポイントと解答例を見る</summary><p>${esc(p.points)}</p><p class="en">${esc(p.model)}</p></details>
+    <p><button id="bk">← 書く練習の一覧へ戻る</button></p></div>`;
+  $("#draft").oninput=()=>{$("#words").textContent=($("#draft").value.match(/[A-Za-z]+(?:[-'’][A-Za-z]+)*/g)||[]).length+"語";};
+  $("#bk").onclick=writingHome;
+  window.scrollTo(0,0);
 }
 if (!window.KYU) app.innerHTML = "<p>問題の読みこみに失敗しました。ページを読み込み直してね。</p>"; else home();
 }
