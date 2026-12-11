@@ -84,6 +84,12 @@ h2{font-size:20px;margin:0 0 8px}
 .qtext{font-size:19px;font-weight:700;margin:10px 0 0}
 footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}footer a{color:var(--sub)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.rounds button{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left}
+.rounds button[data-state="pass"],.newresult.pass{background:#dcf8df;border-color:#9dc9a2;color:#153e21}
+.rounds button[data-state="perfect"],.newresult.perfect{background:#236748;border-color:#236748;color:white}
+.rounds button:disabled{opacity:.65;cursor:default}.rounds small{font-size:.78em}
 </style>
 </head>
 <body>
@@ -95,6 +101,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}f
 <script src="data.js?v=2"></script>
 <script src="exp.js?v=1"></script>
 <script src="expansion.js?v=20261209a"></script>
+<script src="expansion2.js?v=20261211a"></script>
 <script>
 {
 const KEY = "tt_kyu_v1", SET_N = 5;
@@ -173,86 +180,82 @@ function home(){
   <p class="sub">5級〜2級。自分に合うところから、聞く・読む・ならべる練習ができます。<b>無料</b>・コインはいりません。記録はこの端末の中だけです。</p>
   <h2 style="margin-top:12px">目標の級</h2>
   <div class="targets">${LV_ORDER.map(l => `<button data-tg="${l}" class="${tg === l ? "sel" : ""}">${LV[l]}</button>`).join("")}</div>
-  <p class="sub">目標より下の級の問題は、ちょっとむずかしい答え方（つづりで答える など）になります。</p></div>
+  <p class="sub">級を選んでから、練習と第1回〜第10回を選びます。日付に関係なく、続けて取り組めます。</p></div>
   <div class="card" style="background:var(--lav)"><h2>🪙 単語トラベルのコイン</h2>${ttOK() ? `<p style="margin:0">1セットを終えたら：<b>+${SET_COIN}</b><br>やり直し（前にやった問題が多いセット）：1日<b>${REPEAT_MAX}</b>コインまで<br>レベルの★がふえたら：<b>+${STAR_BONUS}</b></p><p class="sub">今日のやり直しコイン：${(r.rep && r.rep.d === today() ? r.rep.n : 0)} / ${REPEAT_MAX}</p>` : `<p style="margin:0">単語トラベルで出席番号を登録すると、セットの完了でコインがもらえるよ。<br><span class="sub">（単語トラベルと同じブラウザで開いてね）</span></p>`}</div>
   <div class="card"><h2>🎧 聞く</h2><div class="courses">${COURSES.filter(c => c.skill === "listen").map(courseBtn).join("")}</div></div>
   <div class="card"><h2>📖 読む・ならべる</h2><div class="courses">${COURSES.filter(c => c.skill === "read").map(courseBtn).join("")}</div></div>
   <div class="card"><h2>✍️ 2級レベル・書いて考える</h2><p class="sub">英文要約・意見を書く練習。自動採点はありません。</p><button id="write2">書く練習へ</button></div>
-  <p class="sub" style="text-align:center">ここでの練習はオリジナルです。参考：<a href="https://www.eiken.or.jp/eiken/exam/" target="_blank" rel="noopener">英検の出題形式</a>・<a href="https://www.pref.osaka.lg.jp/documents/129117/r6_eitangosyu.pdf" target="_blank" rel="noopener">大阪版 中学校で学ぶ英単語集</a></p>`;
+  <p class="sub" style="text-align:center">ここでの練習はオリジナルです。参考：<a href="https://www.eiken.or.jp/eiken/exam/" target="_blank" rel="noopener">英検の出題形式</a>・<a href="https://www.pref.osaka.lg.jp/documents/129117/r6_eitangosyu.pdf" target="_blank" rel="noopener">大阪版 中学校で学ぶ英単語集</a> ・ 音声：<a href="https://ondoku3.com/ja/" target="_blank" rel="noopener">音読さん</a></p>`;
   $("#write2").onclick = writingHome;
   app.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { const r = rec(); r.target = b.dataset.tg; save(r); home(); });
-  app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => levels(b.dataset.c));
+  app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => rounds(b.dataset.c, rec().target || "3"));
   window.scrollTo(0, 0);
 }
 function courseBtn(c){
   const done = c.lv.reduce((s, l) => s + stat(c.id, l).sets, 0), st = c.lv.reduce((s, l) => s + (stat(c.id, l).best || 0), 0);
   return `<button class="course ${c.skill}" data-c="${c.id}"><span>${c.name}<small>${c.desc}</small></span><span style="color:var(--sub);font-size:14px;white-space:nowrap">${done ? "★" + st + "/" + c.lv.length * 3 : "▶"}</span></button>`;
 }
-function levels(cid){
-  const c = COURSES.find(x => x.id === cid);
-  app.innerHTML = `<div class="card"><h1>${c.name}</h1><p class="sub">${c.desc}</p>
-  <h2 style="margin-top:10px">むずかしさを選ぼう</h2>${c.skill === "read" ? `<p class="sub">まだ解いていない問題を優先し、まちがえた問題もときどき出ます。</p>` : ""}
-  <div class="lvls">${c.lv.map(l => { const s = stat(cid, l), bank = KYU[cid][l] || [], count = cid === "R4" ? bank.reduce((n, p) => n + p.qs.length, 0) : bank.length; return `<button data-l="${l}"><span>${LV[l]}レベル</span><span style="color:#e0a400;letter-spacing:2px">${"★".repeat(s.best || 0)}${"☆".repeat(3 - (s.best || 0))}</span><small>${s.n ? `正解 ${s.ok}/${s.n}` : "まだ"} · 全${count}問</small></button>`; }).join("")}</div>
-  <p style="margin-top:14px"><button id="bk">← コースを選びなおす</button></p></div>`;
-  app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => start(cid, b.dataset.l));
-  $("#bk").onclick = home;
-  window.scrollTo(0, 0);
-}
-
-// ---------- 練習 ----------
+// Round allocations are deterministic and never duplicate a source question within the ten rounds.
 let S = null;
 const readId = (cid, id) => cid + ":" + id;
-function readPool(cid, lv, bank, rec, count) {
-  const seen = rec.seen || {}, retry = rec.readReview || {};
-  const ids = it => cid === "R4" ? it.qs.map((_, j) => readId(cid, it.id) + ":" + j) : [readId(cid, it.id)];
-  const ranked = shuffle(bank);
-  const fresh = [], mistakes = [], done = [];
-  for (const it of ranked) {
-    const qids = ids(it);
-    if (qids.some(id => !seen[id])) fresh.push(it);
-    else if (qids.some(id => retry[id]?.ok === false)) mistakes.push(it);
-    else done.push(it);
-  }
-  mistakes.sort((a, b) => latest(a) - latest(b));
-  done.sort((a, b) => latest(a) - latest(b));
-  function latest(it) { return Math.max(...ids(it).map(id => retry[id]?.at || 0)); }
-  if (count === 1) {
-    const mixReview = mistakes.length && ((rec.stats || {})[cid + "_" + lv]?.sets || 0) % 3 === 2;
-    return [mixReview ? mistakes[0] : fresh[0] || mistakes[0] || done[0]].filter(Boolean);
-  }
-  const selected = [];
-  function take(pool, n, distinct) {
-    const topics = new Set(selected.map(x => x.topic).filter(Boolean));
-    for (let i = 0; i < pool.length && n > 0 && selected.length < count;) {
-      const it = pool[i];
-      if (distinct && it.topic && topics.has(it.topic)){ i++; continue; }
-      selected.push(it); pool.splice(i,1); n--;
-      if (it.topic) topics.add(it.topic);
-    }
-  }
-  if (fresh.length && mistakes.length) take(mistakes, Math.min(2, Math.floor(count / 5)), true);
-  take(fresh, count, true); take(fresh, count, false);
-  take(mistakes, count, true); take(mistakes, count, false);
-  take(done, count, true); take(done, count, false);
-  return shuffle(selected);
+function candidates(cid, grade){
+  const bank = KYU[cid]?.[grade] || [];
+  return cid === "R4" ? bank.flatMap(p => p.qs.map((q, j) => ({
+    ...p, qs:[q], originalIndex:j, actual:grade, unique:p.id+":"+j
+  }))) : bank.filter(p => cid!=="L2"||!p.rev).map(p=>({...p,actual:grade,unique:p.id}));
 }
-function start(cid, lv){
-  const bank = KYU[cid][lv];
-  let items;
-  if (cid === "L2"){ items = shuffle(bank.filter(x => !x.rev)).slice(0, SET_N); }
-  else if (cid.startsWith("L")) items = shuffle(bank).slice(0, SET_N);
-  else if (cid === "R4") items = readPool(cid, lv, bank, rec(), 1);
-  else {
-    const count = lv === "p2" || lv === "2" ? ({ R1:20, R2:15, R3:10 }[cid]) : 10;
-    items = readPool(cid, lv, bank, rec(), count);
+function planRounds(cid, chosen){
+  const idx = LV_ORDER.indexOf(chosen);
+  if(idx<0) return [];
+  const levels = LV_ORDER.slice(Math.max(0,idx-2),idx+1);
+  const pools = Object.fromEntries(levels.map(l=>[l,candidates(cid,l)]));
+  if(!pools[chosen].length) return [];
+  const of=n=>{const l=LV_ORDER[idx-n];return l && pools[l]?.length ? l : chosen;};
+  const pattern=[of(2),of(1),of(1),of(1),...Array(6).fill(chosen)];
+  const pos={}, used=new Set();
+  const take=l=>{
+    const bank=pools[l];
+    while((pos[l]||0)<bank.length){
+      const at=pos[l]||0;pos[l]=at+1;const item=bank[at];
+      if(!used.has(item.unique)){used.add(item.unique);return item;}
+    }
+    return null;
+  };
+  const rounds=[];
+  for(let i=0;i<10;i++){
+    const items=pattern.map(l=>take(l));
+    if(items.some(x=>!x)) break;
+    rounds.push(items);
   }
-  const total = cid === "R4" ? items[0].qs.length : items.length;
-  S = { cid, lv, items, i: 0, ok: 0, n: 0, newQ: 0, total, res: [], extra: 0, target: rec().target || "3" };
+  return rounds;
+}
+const roundKey=(cid,lv,no)=>cid+"_"+lv+"_"+no;
+function rounds(cid,lv){
+  stopAll();
+  const c=COURSES.find(x=>x.id===cid), sets=planRounds(cid,lv), r=rec();
+  const unavailable=!sets.length ? (cid.startsWith("L")&&lv==="2" ? "2級のリスニングは準備中です。" : "この級の練習は準備中です。") : "";
+  app.innerHTML=`<div class="card"><h1>${c.name}・${LV[lv]}</h1>
+  <p class="sub">1回10問。どの回も、用意できたものから何度でも練習できます。</p>
+  ${unavailable ? `<p class="note">${unavailable}</p>` : ""}
+  <div class="rounds">${Array.from({length:10},(_,i)=>{
+    const n=i+1, best=r.roundBest?.[roundKey(cid,lv,n)]||0;
+    const state=best===10?"perfect":best>=8?"pass":"";
+    return `<button data-round="${n}" data-state="${state}" ${sets[i] ? "" : "disabled"}><span>第${n}回</span><small>${sets[i] ? (state==="perfect"?"完璧":state==="pass"?"8割で合格":"") : "準備中"}</small></button>`;
+  }).join("")}</div>
+  <p><button id="bk">← コースを選びなおす</button></p></div>`;
+  app.querySelectorAll("[data-round]:not([disabled])").forEach(b=>b.onclick=()=>start(cid,lv,+b.dataset.round));
+  $("#bk").onclick=home;
+  window.scrollTo(0,0);
+}
+function start(cid, lv, no){
+  const items=planRounds(cid,lv)[no-1];
+  if(!items) return rounds(cid,lv);
+  S = { cid, lv, no, items, i:0, ok:0, n:0, newQ:0, total:10, res:[], extra:0, target:lv };
   show();
 }
 function header(){
   const dots = Array.from({ length: S.total }, (_, k) => `<i class="${S.res[k] === true ? "ok" : S.res[k] === false ? "ng" : k === S.n ? "now" : ""}"></i>`).join("");
-  return `<div class="bar"><span>${COURSES.find(c => c.id === S.cid).name}・${LV[S.lv]}</span><span class="dots">${dots}</span></div>`;
+  return `<div class="bar"><span>${COURSES.find(c => c.id === S.cid).name}・${LV[S.lv]} 第${S.no}回 · ${LV[S.items[S.i]?.actual || S.lv]}の問題</span><span class="dots">${dots}</span></div>`;
 }
 function show(){
   stopAll();
@@ -263,7 +266,7 @@ function show(){
   addChk();
   window.scrollTo(0, 0);
 }
-function mark(ok){ const qid = readId(S.cid, S.items[S.i].id) + (S.cid === "R4" ? ":" + S.qi : ""); const r = rec(); r.seen = r.seen || {}; const isNew = !r.seen[qid]; if (isNew){ r.seen[qid] = 1; S.newQ++; } if (S.cid.startsWith("R")){ r.readReview = r.readReview || {}; r.readReview[qid] = { ok, at:Date.now() }; } if (isNew || S.cid.startsWith("R")) save(r); S.res[S.n] = ok; S.n++; if (ok) S.ok++; S.answered = true; S.lastOk = ok; tone(ok); setTimeout(() => { const c = $("#chkrow"); if (c && ok) c.remove(); }, 0); }
+function mark(ok){ const qid = readId(S.cid, S.items[S.i].id) + (S.cid === "R4" ? ":" + (S.items[S.i].originalIndex ?? S.qi) : ""); const r = rec(); r.seen = r.seen || {}; const isNew = !r.seen[qid]; if (isNew){ r.seen[qid] = 1; S.newQ++; } if (S.cid.startsWith("R")){ r.readReview = r.readReview || {}; r.readReview[qid] = { ok, at:Date.now() }; } if (isNew || S.cid.startsWith("R")) save(r); S.res[S.n] = ok; S.n++; if (ok) S.ok++; S.answered = true; S.lastOk = ok; tone(ok); setTimeout(() => { const c = $("#chkrow"); if (c && ok) c.remove(); }, 0); }
 let ac = null;
 function tone(ok){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const f = ok ? [784, 1047] : [220]; f.forEach((hz, k) => { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = hz; o.type = ok ? "sine" : "square"; v.gain.setValueAtTime(ok ? .15 : .06, ac.currentTime + k * .09); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + k * .09 + .25); o.connect(v).connect(ac.destination); o.start(ac.currentTime + k * .09); o.stop(ac.currentTime + k * .09 + .3); }); }catch(e){} }
 function nextBtn(){ return `<p style="text-align:center;margin-top:12px"><button class="main" id="nx" style="min-width:200px">${S.i + 1 >= S.items.length ? "結果を見る" : "次へ ▶"}</button></p>`; }
@@ -294,11 +297,10 @@ function showL2(it){
     const ok = k === it.ans; mark(ok);
     $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; const kk = +x.dataset.k; x.querySelector(".en").textContent = it.o[kk]; if (kk === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
     $("#tx").remove();
-    if (!ok && it.pair && S.cid === "L2"){ const p = KYU.L2[S.lv].find(x => x.id === it.pair); if (p && !S.items.includes(p)){ S.items.splice(S.i + 1, 0, p); S.total++; } }
     $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3>
     <div class="script"><p class="en">🗨 ${esc(it.a)}</p><p class="en">→ ${esc(it.o[it.ans])}</p></div>
     <p class="key">🔑 ${esc(it.key)}</p><div class="row"><button class="play" id="pk">🔊 話しかけだけ聞く</button><button class="play" id="pa">🔊 正しい返事を聞く</button></div>
-    ${!ok && it.pair ? `<p class="note">次に、別の場面で同じ返し方をためそう！</p>` : ""}</div>` + nextBtn();
+    </div>` + nextBtn();
     $("#pk").onclick = () => playSeq([[it.id + "_a.mp3", it.a, it.v]]);
     $("#pa").onclick = () => playSeq([[it.id + "_" + (it.ans + 1) + ".mp3", it.o[it.ans], other(it.v)]]);
     bindNext();
@@ -337,7 +339,7 @@ function showL3(it){
 
 // R1 単語・文法（目標の級によって、つづり・ならべかえで答える）
 function r1Mode(){
-  const t = LV_ORDER.indexOf(S.target), l = LV_ORDER.indexOf(S.lv);
+  const t = LV_ORDER.indexOf(S.target), l = LV_ORDER.indexOf(S.items[S.i].actual || S.lv);
   if (t >= 3 && l <= 1) return "words";      // 準2級めざす人が5・4級 → 文全体をならべる
   if (t >= 2 && l <= t - 1) return "letters"; // 3級以上めざす人が下の級 → つづり
   return "choose";
@@ -457,7 +459,7 @@ function showR4(it){
     const q = it.qs[qi], order = shuffle([0, 1, 2, 3]);
     app.innerHTML = header() + `<div class="card"><p class="qtext">${esc(it.title)}を読んで、質問に答えよう。</p><div class="passage en with-scene">${readingScene(it.id)}<b>${esc(it.text.split("\n")[0])}</b>
 ${esc(it.text.split("\n").slice(1).join("\n"))}</div>
-    <p class="en qtext">Q${qi + 1}. ${esc(q.q)}</p>
+    <p class="en qtext">Q${(it.originalIndex ?? qi) + 1}. ${esc(q.q)}</p>
     <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(q.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
     S.qi = qi; S.answered = false;
     const pick = (k, b) => {
@@ -466,7 +468,7 @@ ${esc(it.text.split("\n").slice(1).join("\n"))}</div>
       $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === q.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
       const last = qi + 1 >= it.qs.length;
       $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3><p>答え：<span class="en"><b>${esc(q.o[q.ans])}</b></span></p><p class="sub">答えの手がかりを、文章の中でさがしてみよう。</p></div>
-      <p style="text-align:center;margin-top:12px"><button class="main" id="nx" style="min-width:200px">${last ? "結果を見る" : "次の質問へ ▶"}</button></p>`;
+      <p style="text-align:center;margin-top:12px"><button class="main" id="nx" style="min-width:200px">${last ? (S.i + 1 >= S.items.length ? "結果を見る" : "次の問題へ ▶") : "次の質問へ ▶"}</button></p>`;
       $("#nx").onclick = () => { if (last){ S.i++; show(); } else { qi++; draw(); window.scrollTo(0, 0); } };
       $("#nx").scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
@@ -497,7 +499,7 @@ function problemHTML(it){
 }
 function openExplain(){
   stopAll();
-  const it = S.items[S.i], id = it.id + (S.cid === "R4" ? ":" + S.qi : ""), e = (window.KYU_EXP || {})[id];
+  const it = S.items[S.i], id = it.id + (S.cid === "R4" ? ":" + (S.items[S.i].originalIndex ?? S.qi) : ""), e = (window.KYU_EXP || {})[id];
   const ex = document.createElement("div"); ex.className = "ex";
   ex.innerHTML = `<div class="exbar"><b>🔍 解き方チェック</b><button id="exx">✕ とじる</button></div>
   <div class="exgrid">
@@ -528,15 +530,17 @@ function result(){
   s.n += S.n; s.ok += S.ok; s.sets++; s.best = Math.max(s.best || 0, stars); r.stats[k] = s;
   const bonus = newBest && ttOK() ? STAR_BONUS : 0;
   const got = sc.n + bonus; if (got && ttOK()){ try{ TT.addPoints(got, "級別英語練習：" + COURSES.find(c => c.id === S.cid).name + "（" + LV[S.lv] + "）"); }catch(e){} }
-  const dy = r.days || {}; if (dy.last !== today()){ dy.streak = dy.last === yesterday() ? (dy.streak || 0) + 1 : 1; dy.last = today(); } r.days = dy; save(r);
-  const msg = rate === 1 ? "パーフェクト！次のレベルにも挑戦してみよう。" : rate >= .6 ? "いい調子！まちがえたところをもう一度聞いてみよう。" : "だいじょうぶ。何回もやると、聞こえる英語がふえていくよ。";
-  const ci = COURSES.find(c => c.id === S.cid), li = ci.lv.indexOf(S.lv), nextLv = ci.lv[li + 1];
-  app.innerHTML = `<div class="card" style="text-align:center"><h1>${ci.name}・${LV[S.lv]}</h1>
-  <p class="stars" style="color:#e0a400">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</p><p class="big">${S.ok} / ${S.n}</p>${newBest ? `<p class="note" style="font-size:17px">🎉 ${LV[S.lv]}レベルの星が ${stars} こになった！</p>` : ""}<p>${msg}</p><p class="sub">🔥 ${dy.streak}日つづけて練習中</p>${ttOK() ? (got ? `<p class="note" style="font-size:17px">🪙 単語トラベルのコイン +${got}${bonus ? `（★ボーナス +${bonus}）` : ""}${sc.repeat ? "（やり直し）" : ""}</p>` : `<p class="sub">やり直しのコインは、今日はもう上限（${REPEAT_MAX}）です。やり直しはえらい！</p>`) : ""}
-  <p class="sub">このレベルの合計：${s.ok} / ${s.n} 問正解（${s.sets}回目）</p>
-  <div class="row" style="justify-content:center;margin-top:10px"><button class="main" id="again">${S.cid.startsWith("R") ? "同じコースの次の問題 ▶" : "もう一度"}</button>${stars === 3 && nextLv ? `<button id="up">${LV[nextLv]}レベルへ ▶</button>` : ""}<button id="hm">コースを選ぶ</button></div></div>`;
-  $("#again").onclick = () => start(S.cid, S.lv);
-  $("#up")?.addEventListener("click", () => start(S.cid, nextLv));
+  const dy = r.days || {}; if (dy.last !== today()){ dy.streak = dy.last === yesterday() ? (dy.streak || 0) + 1 : 1; dy.last = today(); } r.days = dy; r.roundBest = r.roundBest || {}; const rk = roundKey(S.cid,S.lv,S.no); r.roundBest[rk] = Math.max(r.roundBest[rk]||0,S.ok); save(r);
+  const ci = COURSES.find(c => c.id === S.cid), complete=rate===1?"perfect":rate>=.8?"pass":"";
+  const msg = rate===1?"完璧":rate>=.8?"8割で合格":"答え合わせを見て、また挑戦しよう。";
+  const hasNext = !!planRounds(S.cid,S.lv)[S.no];
+  app.innerHTML = `<div class="card newresult ${complete}" style="text-align:center"><h1>${ci.name}・${LV[S.lv]} 第${S.no}回</h1>
+  <p class="big">${S.ok} / ${S.n}</p><p><b>${msg}</b></p><p class="sub">🔥 ${dy.streak}日つづけて練習中</p>
+  ${ttOK() && got ? `<p class="note">🪙 単語トラベルのコイン +${got}</p>` : ""}
+  <div class="row" style="justify-content:center;margin-top:10px">${hasNext ? '<button class="main" id="advance">次の回へ ▶</button>' : ""}<button id="again">もう一度</button><button id="rounds">回を選ぶ</button><button id="hm">コースを選ぶ</button></div></div>`;
+  $("#advance")?.addEventListener("click",()=>start(S.cid,S.lv,S.no+1));
+  $("#again").onclick = () => start(S.cid, S.lv,S.no);
+  $("#rounds").onclick = () => rounds(S.cid,S.lv);
   $("#hm").onclick = home;
   window.scrollTo(0, 0);
 }
