@@ -1,0 +1,59 @@
+name: Package reviewed Eiken static release
+on:
+  push:
+    branches: [dot-eiken-package-20261212]
+    paths: [.github/workflows/package-eiken-20261212.yml]
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.repository == 'Uemura17chu/eiken'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Stage only the reviewed static files
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=c9459086ba28d28c79834614b3385557bb2e49ba
+          reviewed=467903ef4c6bbf82fb01dba75274d1e776512427
+          dest=dot-eiken-release-20261212
+          git fetch origin main dot-eiken-handoff
+          test "$(git rev-parse origin/main)" = "$base"
+          git switch --detach "$base"
+          for f in index.html expansion2.js; do
+            git show "$reviewed:handoff/eiken/$f" > "$f"
+          done
+          python3 - "$reviewed" <<'PY'
+          from pathlib import Path
+          import sys, io, re, subprocess, zipfile
+          rev=sys.argv[1]
+          files=subprocess.check_output(['git','ls-tree','-r','--name-only','-z',rev,'handoff/eiken/']).decode().strip('\0').split('\0')
+          archives=[p for p in files if re.search(r'音声0[1-4]\.zip$',p)]
+          assert len(archives)==4
+          seen=set()
+          expected=set()
+          for archive in archives:
+              raw=subprocess.check_output(['git','show',f'{rev}:{archive}'])
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.testzip() is None
+                  for name in z.namelist():
+                      assert re.fullmatch(r'preview/audio/x26_[a-zA-Z0-9_]+\.mp3',name),name
+                      target=Path(name.removeprefix('preview/'))
+                      assert target not in seen and not target.exists(),str(target)
+                      seen.add(target)
+                      expected.add(str(target))
+                      target.parent.mkdir(exist_ok=True)
+                      target.write_bytes(z.read(name))
+          assert len(seen)==866
+          subprocess.run(['git','add','--','index.html','expansion2.js','audio/'],check=True)
+          staged=set(subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().strip('\0').split('\0'))
+          assert staged==expected|{'index.html','expansion2.js'}
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Stage reviewed 10-question Eiken release with 866 audio clips'
+          git push origin "HEAD:refs/heads/$dest"
