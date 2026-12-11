@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>級別英語練習 ― 単語トラベル</title>
+<style>
+:root{--ink:#3a3530;--sub:#7a6f64;--paper:#fffdf8;--bg:#fff8ec;--line:#eadfcd;--acc:#8fb8ea;--accbg:#d6e6fa;--ok:#5cb88a;--okbg:#dcf3e6;--ng:#e8879a;--ngbg:#fde3ea;--hi:#fff0b3;--mint:#d7f0e6;--peach:#ffe1cc;--lav:#e8e0f7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip}
+.en{font-family:"UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee One","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;letter-spacing:.01em}
+.tb{font-family:"Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--paper);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+header a{color:var(--ink);font-weight:800;text-decoration:none;border:2px solid var(--line);border-radius:10px;padding:6px 10px;white-space:nowrap}
+header b{font-size:17px}
+main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+button,a.btn{font:inherit;font-weight:800;min-height:48px;padding:8px 16px;border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--accbg);border-color:var(--acc);color:#24364d}
+button.sel{background:var(--hi);border-color:#e0b100}
+button:disabled{opacity:.55;cursor:default}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+h1{font-size:clamp(24px,5.4vw,32px);margin:4px 0;line-height:1.2}
+h2{font-size:20px;margin:0 0 8px}
+.sub{color:var(--sub);font-size:15px;margin:4px 0}
+.cover{width:100%;border-radius:16px;display:block;aspect-ratio:3/2;object-fit:cover;background:#e8edf5}
+.targets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.courses{display:grid;gap:10px}
+.course{background:var(--mint);border-color:#bfe3d3;justify-content:space-between;text-align:left;padding:12px 16px;min-height:64px}
+.course.read{background:var(--peach);border-color:#f1c9a8}
+.course small{display:block;font-weight:600;color:var(--sub);font-size:13px}
+.lvls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lvls button{flex-direction:column;min-height:76px}
+.lvls small{font-weight:600;color:var(--sub);font-size:13px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:var(--sub);font-size:15px}
+.dots{display:flex;gap:5px;max-width:60%;justify-content:flex-end;flex-wrap:wrap}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.ok{background:var(--ok)}.dots i.ng{background:var(--ng)}.dots i.now{background:#f3b98f}
+.qimg{width:100%;border-radius:14px;aspect-ratio:3/2;object-fit:cover;display:block;margin-bottom:10px;background:#e8edf5}
+.opts{display:grid;gap:10px;margin-top:10px}
+.opt{justify-content:flex-start;text-align:left;font-size:19px;padding:10px 14px;min-height:56px}
+.opt .no{flex:none;width:32px;height:32px;border-radius:50%;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ng{border-color:var(--ng);background:var(--ngbg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.play{background:var(--lav);border-color:#cfc2ea}
+.sent{font-size:clamp(20px,4.6vw,26px);line-height:1.5;margin:6px 0}
+.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--ink);text-align:center;color:#2f6fb0;font-weight:800}
+.dlg{display:grid;gap:6px;margin:6px 0}
+.dlg div{display:flex;gap:8px;font-size:19px}
+.dlg b{flex:none;width:1.6em}
+.passage{white-space:pre-wrap;font-size:19px;line-height:1.7;background:#fffefa;border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+
+.reading-scene{display:block;float:right;width:clamp(88px,25%,155px);aspect-ratio:1;margin:0 0 8px 13px;border-radius:10px;background-color:#eef5ee;background-size:400% 400%;background-repeat:no-repeat;box-shadow:0 1px 4px #163c4124}
+.passage.with-scene{display:flow-root}
+@media(max-width:420px){.reading-scene{width:clamp(76px,26%,110px);margin-left:9px}}
+.fb{margin-top:12px;padding:12px 14px;border-radius:14px;font-size:16px}
+.fb.ok{background:var(--okbg)}.fb.ng{background:var(--ngbg)}
+.fb h3{margin:0 0 4px;font-size:20px}
+.script{background:var(--paper);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:17px}
+.script p{margin:2px 0}
+.key{font-weight:800}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.tile{font-size:24px;min-width:52px;background:var(--peach);border-color:#f1c9a8}
+.tile.used{visibility:hidden}
+.tile.bad{animation:shake .3s;border-color:var(--ng)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.built{min-height:56px;border:2px dashed var(--line);border-radius:12px;padding:8px 12px;font-size:clamp(20px,4.6vw,26px);text-align:center}
+.note{background:var(--hi);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;display:inline-block}
+.big{font-size:46px;font-weight:900;margin:4px 0}
+.stars{font-size:34px;letter-spacing:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#fff0b3;border:2px solid #e8c95a;border-radius:99px;padding:8px 18px;font-weight:900;font-size:20px;opacity:0;transition:all .3s;z-index:20;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.chkrow{text-align:center;margin:12px 0 0}
+.chk{background:#fff;border:2px dashed #e8879a;color:#b14a63}
+.ex{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.exbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--paper);border-bottom:2px solid var(--line)}
+.exbar b{font-size:20px}
+.exgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
+.exbox{overflow:auto;border-radius:16px;padding:12px 14px;border:2px solid var(--line);background:var(--paper);font-size:17px;line-height:1.65}
+.exbox h3{margin:0 0 6px;font-size:18px}
+.exbox.w{background:var(--mint);border-color:#bfe3d3}.exbox.g{background:var(--lav);border-color:#cfc2ea}.exbox.s{background:var(--peach);border-color:#f1c9a8}
+.exbox table{border-collapse:collapse;width:100%}.exbox td{padding:4px 6px;border-bottom:1px dashed #0002;vertical-align:top}.exbox td:first-child{font-weight:800;white-space:nowrap}
+.exbox ol{margin:4px 0;padding-left:1.4em}.exbox li.ans{font-weight:900;color:#2f7a55}
+.exbox .mini{white-space:pre-wrap;font-size:15px;max-height:9em;overflow:auto;background:#fffdf7;border-radius:8px;padding:6px 8px;margin:4px 0}
+@media(max-width:640px){.exgrid{grid-template-columns:1fr;grid-template-rows:none;overflow:auto}.exbox{overflow:visible}}
+.qtext{font-size:19px;font-weight:700;margin:10px 0 0}
+footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}footer a{color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.rounds button{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left}
+.rounds button[data-state="pass"],.newresult.pass{background:#dcf8df;border-color:#9dc9a2;color:#153e21}
+.rounds button[data-state="perfect"],.newresult.perfect{background:#236748;border-color:#236748;color:white}
+.rounds button:disabled{opacity:.65;cursor:default}.rounds small{font-size:.78em}
+</style>
+</head>
+<body>
+<header><a href="https://uemura17chu.github.io/Tango-test/tango_travel/index.html">← 単語トラベル</a><b>📝 級別英語練習</b><span style="width:70px"></span></header>
+<main id="app"><p style="text-align:center;padding:30px">読みこみ中…</p></main>
+<footer><a href="https://uemura17chu.github.io/Tango-test/tango_travel/about.html">© 豊中市立第十七中学校</a><br>問題・英文・絵はすべてオリジナルです。検定の過去問ではありません。<br>リスニング音声：<a href="https://ondoku3.com/ja/" target="_blank" rel="noopener">音読さん</a></footer>
+<script src="https://uemura17chu.github.io/Tango-test/tango_travel/js/config.js?v=2.36"></script>
+<script src="https://uemura17chu.github.io/Tango-test/tango_travel/js/core.js?v=2.36"></script>
+<script src="data.js?v=2"></script>
+<script src="exp.js?v=1"></script>
+<script src="expansion.js?v=20261209a"></script>
+<script src="expansion2.js?v=20261211a"></script>
+<script>
+{
+const KEY = "tt_kyu_v1", SET_N = 5;
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LV = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級" };
+const LV_ORDER = ["5","4","3","p2","2"];
+const COURSES = [
+  { id:"L2", skill:"listen", name:"会話の返事を選ぶ", desc:"話しかけられたら、何て返す？", lv:["5","4","3","p2"] },
+  { id:"L3", skill:"listen", name:"会話から情報をつかむ", desc:"2人の会話を聞いて、質問に答える", lv:["5","4","3","p2"] },
+  { id:"L4", skill:"listen", name:"短い話を聞きとる", desc:"お知らせや話を聞いて答える", lv:["4","3","p2"] },
+  { id:"R1", skill:"read", name:"単語・文法", desc:"（　）に合うことばを選ぶ", lv:["5","4","3","p2","2"] },
+  { id:"R2", skill:"read", name:"会話の続き", desc:"会話を読んで、合う返事を選ぶ", lv:["5","4","3","p2","2"] },
+  { id:"R3", skill:"read", name:"語順を組み立てる", desc:"タイルをならべて英文を作る", lv:["5","4","3","p2","2"] },
+  { id:"R4", skill:"read", name:"読んで答える", desc:"お知らせ・メール・文章を読む", lv:["4","3","p2","2"] },
+];
+
+// ---------- 記録（この端末だけ） ----------
+function rec(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function save(r){ try{ localStorage.setItem(KEY, JSON.stringify(r)); }catch(e){} }
+const ymd = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const today = () => ymd(new Date()), yesterday = () => ymd(new Date(Date.now() - 864e5));
+// ---------- 単語トラベルのコイン ----------
+const SET_COIN = 5, REPEAT_MAX = 10, STAR_BONUS = 10;
+function ttOK(){ try{ const s = window.TT && TT.get(); return !!(s && s.entryYear); }catch(e){ return false; } }
+function toast(t){ let e = document.querySelector(".toast"); if (!e){ e = document.createElement("div"); e.className = "toast"; document.body.appendChild(e); } e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1300); }
+// セットを終えたら +5。半分以上が初めての問題なら「新しいセット」で上限なし。
+// 半分以上がやったことのある問題なら「やり直し」で、1日10コインまで。
+function setCoins(newQ, total){
+  if (!ttOK()) return { n: 0, repeat: false };
+  if (newQ * 2 >= total) return { n: SET_COIN, repeat: false };
+  const r = rec(); const rp = r.rep && r.rep.d === today() ? r.rep : { d: today(), n: 0 };
+  const n = Math.max(0, Math.min(SET_COIN, REPEAT_MAX - rp.n)); rp.n += n; r.rep = rp; save(r);
+  return { n, repeat: true };
+}
+function stat(c, lv){ return ((rec().stats || {})[c + "_" + lv]) || { n:0, ok:0, sets:0 }; }
+
+// ---------- 音（MP3があればMP3、なければ読み上げ） ----------
+let voices = [];
+function loadVoices(){ try{ voices = speechSynthesis.getVoices().filter(v => /^en(-|_)US/i.test(v.lang)); }catch(e){} }
+loadVoices(); try{ speechSynthesis.onvoiceschanged = loadVoices; }catch(e){}
+const FEM = /jenny|aria|samantha|zira|female|woman|susan|karen|ava|allison|google us english/i, MAL = /guy|david|alex|fred|male|man|mark|tom|daniel|aaron/i;
+function pickVoice(g){ const re = g === "m" ? MAL : FEM; return voices.find(v => re.test(v.name)) || voices[0] || null; }
+let playToken = 0, curAudio = null;
+function stopAll(){ playToken++; try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ curAudio.pause(); curAudio = null; } }
+const missing = new Set();
+function speakTTS(text, g, tok){ return new Promise(res => {
+  if (tok !== playToken) return res();
+  let done = false; const fin = () => { if (!done){ done = true; res(); } };
+  try{ const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .9; const v = pickVoice(g); if (v) u.voice = v;
+    if (!v || !(g === "m" ? MAL : FEM).test(v.name)) u.pitch = g === "m" ? .75 : 1.2;
+    u.onend = fin; u.onerror = fin; speechSynthesis.speak(u); }catch(e){}
+  setTimeout(fin, 1200 + text.length * 90);
+}); }
+function playOne(file, text, g, tok){ return new Promise(res => {
+  if (tok !== playToken) return res();
+  if (!file || missing.has(file)) return speakTTS(text, g, tok).then(res);
+  const a = new Audio("audio/" + file); curAudio = a;
+  a.onended = () => res();
+  a.onerror = () => { missing.add(file); speakTTS(text, g, tok).then(res); };
+  a.play().catch(() => { missing.add(file); speakTTS(text, g, tok).then(res); });
+}); }
+async function playSeq(list){ stopAll(); const tok = playToken;
+  for (const [file, text, g, gap] of list){ if (tok !== playToken) return; await playOne(file, text, g, tok); await new Promise(r => setTimeout(r, gap ?? 450)); } }
+
+// ---------- 入口 ----------
+function home(){
+  stopAll();
+  const r = rec(), tg = r.target || "3";
+  const allStars = COURSES.reduce((s, c) => s + c.lv.reduce((t, l) => t + (stat(c.id, l).best || 0), 0), 0), maxStars = COURSES.reduce((s, c) => s + c.lv.length * 3, 0);
+  const dy = r.days || {}, streak = dy.last === today() || dy.last === yesterday() ? (dy.streak || 0) : 0;
+  app.innerHTML = `<img class="cover" src="img/cover.webp" alt="" onerror="this.remove()">
+  <div class="card row" style="justify-content:space-around;text-align:center;background:var(--hi)"><div><div style="font-size:26px;font-weight:900">⭐ ${allStars}<small style="font-size:14px"> / ${maxStars}</small></div><div class="sub">あつめた星</div></div><div><div style="font-size:26px;font-weight:900">🔥 ${streak}日</div><div class="sub">つづけた日数</div></div></div>
+  <div class="card"><h1>級別英語練習</h1>
+  <p class="sub">5級〜2級。自分に合うところから、聞く・読む・ならべる練習ができます。<b>無料</b>・コインはいりません。記録はこの端末の中だけです。</p>
+  <h2 style="margin-top:12px">目標の級</h2>
+  <div class="targets">${LV_ORDER.map(l => `<button data-tg="${l}" class="${tg === l ? "sel" : ""}">${LV[l]}</button>`).join("")}</div>
+  <p class="sub">級を選んでから、練習と第1回〜第10回を選びます。日付に関係なく、続けて取り組めます。</p></div>
+  <div class="card" style="background:var(--lav)"><h2>🪙 単語トラベルのコイン</h2>${ttOK() ? `<p style="margin:0">1セットを終えたら：<b>+${SET_COIN}</b><br>やり直し（前にやった問題が多いセット）：1日<b>${REPEAT_MAX}</b>コインまで<br>レベルの★がふえたら：<b>+${STAR_BONUS}</b></p><p class="sub">今日のやり直しコイン：${(r.rep && r.rep.d === today() ? r.rep.n : 0)} / ${REPEAT_MAX}</p>` : `<p style="margin:0">単語トラベルで出席番号を登録すると、セットの完了でコインがもらえるよ。<br><span class="sub">（単語トラベルと同じブラウザで開いてね）</span></p>`}</div>
+  <div class="card"><h2>🎧 聞く</h2><div class="courses">${COURSES.filter(c => c.skill === "listen").map(courseBtn).join("")}</div></div>
+  <div class="card"><h2>📖 読む・ならべる</h2><div class="courses">${COURSES.filter(c => c.skill === "read").map(courseBtn).join("")}</div></div>
+  <div class="card"><h2>✍️ 2級レベル・書いて考える</h2><p class="sub">英文要約・意見を書く練習。自動採点はありません。</p><button id="write2">書く練習へ</button></div>
+  <p class="sub" style="text-align:center">ここでの練習はオリジナルです。参考：<a href="https://www.eiken.or.jp/eiken/exam/" target="_blank" rel="noopener">英検の出題形式</a>・<a href="https://www.pref.osaka.lg.jp/documents/129117/r6_eitangosyu.pdf" target="_blank" rel="noopener">大阪版 中学校で学ぶ英単語集</a> ・ 音声：<a href="https://ondoku3.com/ja/" target="_blank" rel="noopener">音読さん</a></p>`;
+  $("#write2").onclick = writingHome;
+  app.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { const r = rec(); r.target = b.dataset.tg; save(r); home(); });
+  app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => rounds(b.dataset.c, rec().target || "3"));
+  window.scrollTo(0, 0);
+}
+function courseBtn(c){
+  const done = c.lv.reduce((s, l) => s + stat(c.id, l).sets, 0), st = c.lv.reduce((s, l) => s + (stat(c.id, l).best || 0), 0);
+  return `<button class="course ${c.skill}" data-c="${c.id}"><span>${c.name}<small>${c.desc}</small></span><span style="color:var(--sub);font-size:14px;white-space:nowrap">${done ? "★" + st + "/" + c.lv.length * 3 : "▶"}</span></button>`;
+}
+// Round allocations are deterministic and never duplicate a source question within the ten rounds.
+let S = null;
+const readId = (cid, id) => cid + ":" + id;
+function candidates(cid, grade){
+  const bank = KYU[cid]?.[grade] || [];
+  return cid === "R4" ? bank.flatMap(p => p.qs.map((q, j) => ({
+    ...p, qs:[q], originalIndex:j, actual:grade, unique:p.id+":"+j
+  }))) : bank.filter(p => cid!=="L2"||!p.rev).map(p=>({...p,actual:grade,unique:p.id}));
+}
+function planRounds(cid, chosen){
+  const idx = LV_ORDER.indexOf(chosen);
+  if(idx<0) return [];
+  const levels = LV_ORDER.slice(Math.max(0,idx-2),idx+1);
+  const pools = Object.fromEntries(levels.map(l=>[l,candidates(cid,l)]));
+  if(!pools[chosen].length) return [];
+  const of=n=>{const l=LV_ORDER[idx-n];return l && pools[l]?.length ? l : chosen;};
+  const pattern=[of(2),of(1),of(1),of(1),...Array(6).fill(chosen)];
+  const pos={}, used=new Set();
+  const take=l=>{
+    const bank=pools[l];
+    while((pos[l]||0)<bank.length){
+      const at=pos[l]||0;pos[l]=at+1;const item=bank[at];
+      if(!used.has(item.unique)){used.add(item.unique);return item;}
+    }
+    return null;
+  };
+  const rounds=[];
+  for(let i=0;i<10;i++){
+    const items=pattern.map(l=>take(l));
+    if(items.some(x=>!x)) break;
+    rounds.push(items);
+  }
+  return rounds;
+}
+const roundKey=(cid,lv,no)=>cid+"_"+lv+"_"+no;
+function rounds(cid,lv){
+  stopAll();
+  const c=COURSES.find(x=>x.id===cid), sets=planRounds(cid,lv), r=rec();
+  const unavailable=!sets.length ? (cid.startsWith("L")&&lv==="2" ? "2級のリスニングは準備中です。" : "この級の練習は準備中です。") : "";
+  app.innerHTML=`<div class="card"><h1>${c.name}・${LV[lv]}</h1>
+  <p class="sub">1回10問。どの回も、用意できたものから何度でも練習できます。</p>
+  ${unavailable ? `<p class="note">${unavailable}</p>` : ""}
+  <div class="rounds">${Array.from({length:10},(_,i)=>{
+    const n=i+1, best=r.roundBest?.[roundKey(cid,lv,n)]||0;
+    const state=best===10?"perfect":best>=8?"pass":"";
+    return `<button data-round="${n}" data-state="${state}" ${sets[i] ? "" : "disabled"}><span>第${n}回</span><small>${sets[i] ? (state==="perfect"?"完璧":state==="pass"?"8割で合格":"") : "準備中"}</small></button>`;
+  }).join("")}</div>
+  <p><button id="bk">← コースを選びなおす</button></p></div>`;
+  app.querySelectorAll("[data-round]:not([disabled])").forEach(b=>b.onclick=()=>start(cid,lv,+b.dataset.round));
+  $("#bk").onclick=home;
+  window.scrollTo(0,0);
+}
+function start(cid, lv, no){
+  const items=planRounds(cid,lv)[no-1];
+  if(!items) return rounds(cid,lv);
+  S = { cid, lv, no, items, i:0, ok:0, n:0, newQ:0, total:10, res:[], extra:0, target:lv };
+  show();
+}
+function header(){
+  const dots = Array.from({ length: S.total }, (_, k) => `<i class="${S.res[k] === true ? "ok" : S.res[k] === false ? "ng" : k === S.n ? "now" : ""}"></i>`).join("");
+  return `<div class="bar"><span>${COURSES.find(c => c.id === S.cid).name}・${LV[S.lv]} 第${S.no}回 · ${LV[S.items[S.i]?.actual || S.lv]}の問題</span><span class="dots">${dots}</span></div>`;
+}
+function show(){
+  stopAll();
+  if (S.i >= S.items.length) return result();
+  const it = S.items[S.i];
+  S.answered = false; S.qi = 0; S.reveal = null;
+  ({ L2: showL2, L3: showL3, L4: showL3, R1: showR1, R2: showR2, R3: showR3, R4: showR4 })[S.cid](it);
+  addChk();
+  window.scrollTo(0, 0);
+}
+function mark(ok){ const qid = readId(S.cid, S.items[S.i].id) + (S.cid === "R4" ? ":" + (S.items[S.i].originalIndex ?? S.qi) : ""); const r = rec(); r.seen = r.seen || {}; const isNew = !r.seen[qid]; if (isNew){ r.seen[qid] = 1; S.newQ++; } if (S.cid.startsWith("R")){ r.readReview = r.readReview || {}; r.readReview[qid] = { ok, at:Date.now() }; } if (isNew || S.cid.startsWith("R")) save(r); S.res[S.n] = ok; S.n++; if (ok) S.ok++; S.answered = true; S.lastOk = ok; tone(ok); setTimeout(() => { const c = $("#chkrow"); if (c && ok) c.remove(); }, 0); }
+let ac = null;
+function tone(ok){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const f = ok ? [784, 1047] : [220]; f.forEach((hz, k) => { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = hz; o.type = ok ? "sine" : "square"; v.gain.setValueAtTime(ok ? .15 : .06, ac.currentTime + k * .09); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + k * .09 + .25); o.connect(v).connect(ac.destination); o.start(ac.currentTime + k * .09); o.stop(ac.currentTime + k * .09 + .3); }); }catch(e){} }
+function nextBtn(){ return `<p style="text-align:center;margin-top:12px"><button class="main" id="nx" style="min-width:200px">${S.i + 1 >= S.items.length ? "結果を見る" : "次へ ▶"}</button></p>`; }
+function bindNext(){ $("#nx").onclick = () => { S.i++; show(); }; $("#nx").scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+const other = g => g === "m" ? "f" : "m";
+const praise = () => ["いいね！", "正解！", "ナイス！", "その調子！"][Math.floor(Math.random() * 4)];
+
+// L2 会話の返事
+function showL2(it){
+  const order = shuffle([0, 1, 2]);
+  const seq = () => [[it.id + "_a.mp3", it.a, it.v, 700], ...order.map((k, j) => [it.id + "_" + (k + 1) + ".mp3", it.o[k], other(it.v), 500])];
+  let txt = false;
+  const render = () => {
+    $("#ops").innerHTML = order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${txt ? esc(it.o[k]) : "（🔊 " + (j + 1) + "番の返事）"}</span></button>`).join("");
+    $("#ops").querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.k, b));
+  };
+  app.innerHTML = header() + `<div class="card">${it.img ? `<img class="qimg" src="img/${it.id}.webp" alt="" onerror="this.remove()">` : ""}
+  <p class="qtext">話しかけられた言葉に合う返事を、1〜3から選ぼう。</p>
+  <div class="row" style="margin-top:8px"><button class="play" id="pl">🔊 もう一度聞く</button><button id="tx">文字も見る</button></div>
+  <div class="opts" id="ops"></div><div id="fb"></div></div>`;
+  render();
+  $("#pl").onclick = () => playSeq(seq());
+  $("#tx").onclick = () => { txt = !txt; $("#tx").textContent = txt ? "文字をかくす" : "文字も見る"; render(); };
+  setTimeout(() => playSeq(seq()), 400);
+  S.reveal = () => answer(-1, null);
+  function answer(k, b){
+    stopAll();
+    const ok = k === it.ans; mark(ok);
+    $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; const kk = +x.dataset.k; x.querySelector(".en").textContent = it.o[kk]; if (kk === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+    $("#tx").remove();
+    $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3>
+    <div class="script"><p class="en">🗨 ${esc(it.a)}</p><p class="en">→ ${esc(it.o[it.ans])}</p></div>
+    <p class="key">🔑 ${esc(it.key)}</p><div class="row"><button class="play" id="pk">🔊 話しかけだけ聞く</button><button class="play" id="pa">🔊 正しい返事を聞く</button></div>
+    </div>` + nextBtn();
+    $("#pk").onclick = () => playSeq([[it.id + "_a.mp3", it.a, it.v]]);
+    $("#pa").onclick = () => playSeq([[it.id + "_" + (it.ans + 1) + ".mp3", it.o[it.ans], other(it.v)]]);
+    bindNext();
+  }
+}
+
+// L3 会話 / L4 短い話
+function showL3(it){
+  const isTalk = !!it.d;
+  const seq = () => isTalk
+    ? [...it.d.map((l, j) => [it.id + "_" + (j + 1) + ".mp3", l[1], l[0], 350]), [it.id + "_q.mp3", "Question. " + it.q, "f", 300]]
+    : [[it.id + "_s.mp3", it.s, it.v, 600], [it.id + "_q.mp3", "Question. " + it.q, other(it.v), 300]];
+  const order = shuffle([0, 1, 2, 3]);
+  app.innerHTML = header() + `<div class="card"><p class="qtext">${isTalk ? "会話" : "英語の話"}と質問を聞いて、答えを選ぼう。</p>
+  <div class="row" style="margin-top:8px"><button class="play" id="pl">🔊 もう一度聞く</button><button id="sq">質問の文を見る</button></div>
+  <p class="en qtext" id="qq" style="display:none">Q. ${esc(it.q)}</p>
+  <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(it.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
+  $("#pl").onclick = () => playSeq(seq());
+  $("#sq").onclick = () => { $("#qq").style.display = ""; $("#sq").remove(); };
+  setTimeout(() => playSeq(seq()), 400);
+  const pick = (k, b) => {
+    if (S.answered) return;
+    stopAll(); const ok = k === it.ans; mark(ok);
+    $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+    $("#qq").style.display = ""; $("#sq")?.remove();
+    const script = isTalk ? it.d.map(l => `<p class="en"><b>${l[0] === "m" ? "♂" : "♀"}</b> ${esc(l[1])}</p>`).join("") : `<p class="en">${esc(it.s)}</p>`;
+    $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3>
+    <p>答え：<span class="en"><b>${esc(it.o[it.ans])}</b></span></p><div class="script">${script}</div>
+    <p class="sub">英文を見ながら、もう一度聞いてみよう。</p><button class="play" id="pa">🔊 英文を見ながら聞く</button></div>` + nextBtn();
+    $("#pa").onclick = () => playSeq(seq());
+    bindNext();
+  };
+  $("#ops").querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.k, b));
+  S.reveal = () => pick(-1, null);
+}
+
+// R1 単語・文法（目標の級によって、つづり・ならべかえで答える）
+function r1Mode(){
+  const t = LV_ORDER.indexOf(S.target), l = LV_ORDER.indexOf(S.items[S.i].actual || S.lv);
+  if (t >= 3 && l <= 1) return "words";      // 準2級めざす人が5・4級 → 文全体をならべる
+  if (t >= 2 && l <= t - 1) return "letters"; // 3級以上めざす人が下の級 → つづり
+  return "choose";
+}
+function sentHTML(t, fill){ return esc(t).replace("(   )", `<span class="blank">${fill ? esc(fill) : "&nbsp;"}</span>`); }
+function showR1(it){
+  const mode = r1Mode(), ans = it.o[it.ans];
+  if (mode === "choose"){
+    const order = shuffle([0, 1, 2, 3]);
+    app.innerHTML = header() + `<div class="card"><p class="qtext">（　）に入るものを選ぼう。</p><p class="sent en">${sentHTML(it.t)}</p>
+    <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(it.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
+    const pick = (k, b) => {
+      if (S.answered) return;
+      const ok = k === it.ans; mark(ok);
+      $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+      $(".sent").innerHTML = sentHTML(it.t, ans);
+      fbR1(ok, it);
+    };
+    $("#ops").querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.k, b));
+    S.reveal = () => pick(-1, null);
+    return;
+  }
+  if (mode === "letters"){
+    const letters = ans.replace(/\s/g, "").split("");
+    tilesQ(header() + `<div class="card"><p class="note">目標が${LV[S.target]}なので、つづりで答えよう</p><p class="qtext">（　）に入る単語を、文字をタップしてつづろう。</p><p class="sent en">${sentHTML(it.t)}</p><p class="sub"></p>`,
+      letters, s => $(".sent").innerHTML = sentHTML(it.t, s), "", ok => fbR1(ok, it), ans);
+    return;
+  }
+  // words
+  const full = it.t.replace("(   )", ans).replace(/^A: |　B: .*$/g, "");
+  const words = toWords(full);
+  tilesQ(header() + `<div class="card"><p class="note">目標が${LV[S.target]}なので、文をまるごと組み立てよう</p><p class="qtext">（　）に合う単語を考えながら、文をならべよう。</p><p class="sent en">${sentHTML(it.t)}</p><p class="sub">選択肢：${shuffle(it.o).map(o => `<span class="en">${esc(o)}</span>`).join(" ／ ")}</p>`,
+    words.list, null, words.end, ok => fbR1(ok, it), false, full);
+}
+function fbR1(ok, it){
+  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3><p>答え：<span class="en"><b>${esc(it.o[it.ans])}</b></span></p><p class="key">🔑 ${esc(it.key)}</p></div>` + nextBtn();
+  bindNext();
+}
+// R2 会話の続き
+function showR2(it){
+  const order = shuffle([0, 1, 2, 3]);
+  const dlg = fill => it.d.map(l => `<div><b>${l[0]}:</b><span class="en">${l[1].includes("(   )") ? sentHTML(l[1], fill) : esc(l[1])}</span></div>`).join("");
+  app.innerHTML = header() + `<div class="card"><p class="qtext">会話の（　）に合うものを選ぼう。</p><div class="dlg" id="dl">${dlg()}</div>
+  <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(it.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
+  const pick = (k, b) => {
+    if (S.answered) return;
+    const ok = k === it.ans; mark(ok);
+    $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+    $("#dl").innerHTML = dlg(it.o[it.ans]);
+    $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3><p>前後の文とつながるのは：<span class="en"><b>${esc(it.o[it.ans])}</b></span></p></div>` + nextBtn();
+    bindNext();
+  };
+  $("#ops").querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.k, b));
+  S.reveal = () => pick(-1, null);
+}
+// R3 語順
+const PROPER = /^(I|I[’'].+|Hokkaido|Canada|English|Japan|Osaka|Kyoto|Tokyo|Hana|Ken|Mina|Yui|Saki|Maya|Reina|Nara|Aki)$/;
+function toWords(en){
+  const end = /[?.!]$/.test(en) ? en.slice(-1) : "";
+  const list = en.replace(/[?.!]$/, "").split(" ").map((w, i) => i === 0 && !PROPER.test(w) ? w.toLowerCase() : w);
+  return { list, end };
+}
+const readAudio = it => it.id.startsWith("x26_") ? null : it.id + ".mp3";
+function showR3(it){
+  const w = toWords(it.en);
+  tilesQ(header() + `<div class="card"><p class="qtext">日本語に合うように、タイルを順にタップしよう。</p><p class="sent">${esc(it.ja)}</p>`,
+    w.list, null, w.end, ok => {
+      $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "✔ できた！（まちがいあり）"}</h3><p class="en" style="font-size:20px"><b>${esc(it.en)}</b></p><button class="play" id="pa">🔊 聞く</button></div>` + nextBtn();
+      $("#pa").onclick = () => playSeq([[readAudio(it), it.en, "f"]]);
+      playSeq([[readAudio(it), it.en, "f"]]);
+      bindNext();
+    }, false, it.en);
+}
+// タイル共通：正しい順にタップ。まちがえたタイルはゆれて、1回でもまちがえたら△
+function tilesQ(top, list, onFill, end, done, letters, fullText){
+  const order = shuffle(list.map((_, i) => i));
+  app.innerHTML = top + `<div class="built en" id="bu">&nbsp;</div><div class="tiles" id="tl">${order.map(i => `<button class="tile en" data-w="${esc(list[i])}">${esc(list[i])}</button>`).join("")}</div>
+  <div class="row" style="justify-content:center"><button id="hint">💡 次の1つ</button></div><div id="fb"></div></div>`;
+  let pos = 0, miss = false;
+  const built = [];
+  const draw = () => {
+    let s = built.join(" ");
+    if (letters){ let c = 0; s = ""; for (const ch of letters){ if (c >= built.length) break; if (ch === " "){ s += " "; continue; } s += ch; c++; } }
+    $("#bu").innerHTML = s ? esc(s) : "&nbsp;";
+    if (onFill) onFill(s);
+  };
+  const finish = () => {
+    $("#hint").remove();
+    if (!letters && fullText) $("#bu").textContent = fullText;
+    mark(!miss); done(!miss);
+  };
+  $("#tl").querySelectorAll(".tile").forEach(b => b.onclick = () => {
+    if (pos >= list.length || b.classList.contains("used")) return;
+    if (b.dataset.w !== list[pos]){ miss = true; b.classList.remove("bad"); void b.offsetWidth; b.classList.add("bad"); tone(false); return; }
+    b.classList.add("used"); built.push(list[pos]); pos++; draw();
+    if (pos >= list.length) finish();
+  });
+  S.reveal = () => { if (S.answered) return; miss = true; while (pos < list.length){ const b = [...$("#tl").querySelectorAll(".tile:not(.used)")].find(x => x.dataset.w === list[pos]); if (b) b.classList.add("used"); built.push(list[pos]); pos++; } draw(); finish(); };
+  $("#hint").onclick = () => {
+    miss = true;
+    const b = [...$("#tl").querySelectorAll(".tile:not(.used)")].find(x => x.dataset.w === list[pos]);
+    if (b){ b.style.background = "var(--hi)"; setTimeout(() => { b.style.background = ""; }, 900); }
+  };
+}
+// R4 読んで答える
+const READING_SCENES = {"x26_r4_2_001":["2",0,0],"x26_r4_2_002":["2",1,0],"x26_r4_2_003":["2",2,0],"x26_r4_2_004":["2",3,0],"x26_r4_2_005":["2",0,1],"x26_r4_2_006":["2",1,1],"x26_r4_2_007":["2",2,1],"x26_r4_2_008":["2",3,1],"x26_r4_2_009":["2",0,2],"x26_r4_2_010":["2",1,2],"x26_r4_2_011":["2",2,2],"x26_r4_2_012":["2",3,2],"x26_r4_2_013":["2",0,3],"x26_r4_2_014":["2",1,3],"x26_r4_2_015":["2",2,3],"x26_r4_2_016":["2",3,3],"r3_1":["3",0,0],"r3_2":["3",1,0],"x26_r4_3_001":["3",2,0],"x26_r4_3_002":["3",3,0],"x26_r4_3_003":["3",0,1],"x26_r4_3_004":["3",1,1],"x26_r4_3_005":["3",2,1],"x26_r4_3_006":["3",3,1],"x26_r4_3_007":["3",0,2],"x26_r4_3_008":["3",1,2],"x26_r4_3_009":["3",2,2],"x26_r4_3_010":["3",3,2],"x26_r4_3_011":["3",0,3],"x26_r4_3_012":["3",1,3],"x26_r4_3_013":["3",2,3],"x26_r4_3_014":["3",3,3],"r4_1":["4",0,0],"r4_2":["4",1,0],"x26_r4_4_001":["4",2,0],"x26_r4_4_002":["4",3,0],"x26_r4_4_003":["4",0,1],"x26_r4_4_004":["4",1,1],"x26_r4_4_005":["4",2,1],"x26_r4_4_006":["4",3,1],"x26_r4_4_007":["4",0,2],"x26_r4_4_008":["4",1,2],"x26_r4_4_009":["4",2,2],"x26_r4_4_010":["4",3,2],"x26_r4_4_011":["4",0,3],"x26_r4_4_012":["4",1,3],"x26_r4_4_013":["4",2,3],"x26_r4_4_014":["4",3,3],"rp_1":["p2",0,0],"rp_2":["p2",1,0],"x26_r4_p2_001":["p2",2,0],"x26_r4_p2_002":["p2",3,0],"x26_r4_p2_003":["p2",0,1],"x26_r4_p2_004":["p2",1,1],"x26_r4_p2_005":["p2",2,1],"x26_r4_p2_006":["p2",3,1],"x26_r4_p2_007":["p2",0,2],"x26_r4_p2_008":["p2",1,2],"x26_r4_p2_009":["p2",2,2],"x26_r4_p2_010":["p2",3,2],"x26_r4_p2_011":["p2",0,3],"x26_r4_p2_012":["p2",1,3],"x26_r4_p2_013":["p2",2,3],"x26_r4_p2_014":["p2",3,3]};
+function readingScene(id) {
+  const cell = READING_SCENES[id];
+  if (!Array.isArray(cell)) return "";
+  const [grade, col, row] = cell;
+  const stops = ["0%","33.333333%","66.666667%","100%"];
+  return `<span class="reading-scene" aria-hidden="true" style="background-image:url('reading-scenes-${grade}-v1.webp');background-position:${stops[col]} ${stops[row]}"></span>`;
+}
+function showR4(it){
+  let qi = 0;
+  const draw = () => {
+    const q = it.qs[qi], order = shuffle([0, 1, 2, 3]);
+    app.innerHTML = header() + `<div class="card"><p class="qtext">${esc(it.title)}を読んで、質問に答えよう。</p><div class="passage en with-scene">${readingScene(it.id)}<b>${esc(it.text.split("\n")[0])}</b>
+${esc(it.text.split("\n").slice(1).join("\n"))}</div>
+    <p class="en qtext">Q${(it.originalIndex ?? qi) + 1}. ${esc(q.q)}</p>
+    <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(q.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
+    S.qi = qi; S.answered = false;
+    const pick = (k, b) => {
+      if (S.answered) return;
+      const ok = k === q.ans; mark(ok);
+      $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === q.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
+      const last = qi + 1 >= it.qs.length;
+      $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3><p>答え：<span class="en"><b>${esc(q.o[q.ans])}</b></span></p><p class="sub">答えの手がかりを、文章の中でさがしてみよう。</p></div>
+      <p style="text-align:center;margin-top:12px"><button class="main" id="nx" style="min-width:200px">${last ? (S.i + 1 >= S.items.length ? "結果を見る" : "次の問題へ ▶") : "次の質問へ ▶"}</button></p>`;
+      $("#nx").onclick = () => { if (last){ S.i++; show(); } else { qi++; draw(); window.scrollTo(0, 0); } };
+      $("#nx").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    $("#ops").querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.k, b));
+    S.reveal = () => pick(-1, null);
+    addChk();
+  };
+  draw();
+}
+
+// ---------- 解き方チェック ----------
+function addChk(){
+  const fb = $("#fb"); if (!fb || $("#chkrow")) return;
+  fb.insertAdjacentHTML("beforebegin", `<p class="chkrow" id="chkrow"><button class="chk" id="chk">🔍 解き方チェック</button></p>`);
+  $("#chk").onclick = () => { if (!S.answered && S.reveal) S.reveal(); openExplain(); };
+}
+const optList = (o, ans) => `<ol>${o.map((x, i) => `<li class="en ${i === ans ? "ans" : ""}">${esc(x)}${i === ans ? " ✓" : ""}</li>`).join("")}</ol>`;
+function problemHTML(it){
+  const c = S.cid;
+  if (c === "L2") return `<p class="en">🗨 ${esc(it.a)}</p><p class="sub">返事：</p>${optList(it.o, it.ans)}<button class="play" id="exp1">🔊 聞く</button>`;
+  if (c === "L3") return `${it.d.map(l => `<p class="en" style="margin:2px 0"><b>${l[0] === "m" ? "♂" : "♀"}</b> ${esc(l[1])}</p>`).join("")}<p class="en"><b>Q. ${esc(it.q)}</b></p>${optList(it.o, it.ans)}<button class="play" id="exp1">🔊 聞く</button>`;
+  if (c === "L4") return `<p class="en">${esc(it.s)}</p><p class="en"><b>Q. ${esc(it.q)}</b></p>${optList(it.o, it.ans)}<button class="play" id="exp1">🔊 聞く</button>`;
+  if (c === "R1") return `<p class="en sent">${sentHTML(it.t, it.o[it.ans])}</p>${optList(it.o, it.ans)}`;
+  if (c === "R2") return `<div class="dlg">${it.d.map(l => `<div><b>${l[0]}:</b><span class="en">${l[1].includes("(   )") ? sentHTML(l[1], it.o[it.ans]) : esc(l[1])}</span></div>`).join("")}</div>${optList(it.o, it.ans)}`;
+  if (c === "R3") return `<p>${esc(it.ja)}</p><p class="en sent">${esc(it.en)}</p><button class="play" id="exp1">🔊 聞く</button>`;
+  if (c === "R4"){ const q = it.qs[S.qi]; return `<div class="mini en">${esc(it.text)}</div><p class="en"><b>Q. ${esc(q.q)}</b></p>${optList(q.o, q.ans)}`; }
+  return "";
+}
+function openExplain(){
+  stopAll();
+  const it = S.items[S.i], id = it.id + (S.cid === "R4" ? ":" + (S.items[S.i].originalIndex ?? S.qi) : ""), e = (window.KYU_EXP || {})[id];
+  const ex = document.createElement("div"); ex.className = "ex";
+  ex.innerHTML = `<div class="exbar"><b>🔍 解き方チェック</b><button id="exx">✕ とじる</button></div>
+  <div class="exgrid">
+   <div class="exbox"><h3>📄 問題と答え</h3>${problemHTML(it)}</div>
+   <div class="exbox w"><h3>📗 ちょっとむずかしい単語</h3>${e ? `<table>${e.w.map(([en, ja]) => `<tr><td class="en">${esc(en)}</td><td>${esc(ja)}</td></tr>`).join("")}</table>` : "（準備中）"}</div>
+   <div class="exbox g"><h3>📘 おさえたい文法</h3><p style="margin:0">${e ? esc(e.g) : "（準備中）"}</p></div>
+   <div class="exbox s"><h3>🔑 解き方（意味を読みとる）</h3><p style="margin:0">${e ? esc(e.s) : "（準備中）"}</p></div>
+  </div>`;
+  document.body.appendChild(ex); document.body.style.overflow = "hidden";
+  const close = () => { stopAll(); ex.remove(); document.body.style.overflow = ""; };
+  ex.querySelector("#exx").onclick = close;
+  const pb = ex.querySelector("#exp1");
+  if (pb) pb.onclick = () => {
+    if (S.cid === "L2") playSeq([[it.id + "_a.mp3", it.a, it.v, 500], [it.id + "_" + (it.ans + 1) + ".mp3", it.o[it.ans], other(it.v)]]);
+    else if (S.cid === "L3") playSeq([...it.d.map((l, j) => [it.id + "_" + (j + 1) + ".mp3", l[1], l[0], 350]), [it.id + "_q.mp3", "Question. " + it.q, "f"]]);
+    else if (S.cid === "L4") playSeq([[it.id + "_s.mp3", it.s, it.v, 500], [it.id + "_q.mp3", "Question. " + it.q, other(it.v)]]);
+    else if (S.cid === "R3") playSeq([[readAudio(it), it.en, "f"]]);
+  };
+}
+
+// ---------- 結果 ----------
+function result(){
+  stopAll();
+  const sc = setCoins(S.newQ, S.n);
+  const r = rec(); r.stats = r.stats || {}; const k = S.cid + "_" + S.lv; const s = r.stats[k] || { n:0, ok:0, sets:0 };
+  const rate = S.ok / S.n, stars = rate === 1 ? 3 : rate >= .6 ? 2 : rate >= .2 ? 1 : 0;
+  const newBest = stars > 0 && stars > (s.best || 0);
+  s.n += S.n; s.ok += S.ok; s.sets++; s.best = Math.max(s.best || 0, stars); r.stats[k] = s;
+  const bonus = newBest && ttOK() ? STAR_BONUS : 0;
+  const got = sc.n + bonus; if (got && ttOK()){ try{ TT.addPoints(got, "級別英語練習：" + COURSES.find(c => c.id === S.cid).name + "（" + LV[S.lv] + "）"); }catch(e){} }
+  const dy = r.days || {}; if (dy.last !== today()){ dy.streak = dy.last === yesterday() ? (dy.streak || 0) + 1 : 1; dy.last = today(); } r.days = dy; r.roundBest = r.roundBest || {}; const rk = roundKey(S.cid,S.lv,S.no); r.roundBest[rk] = Math.max(r.roundBest[rk]||0,S.ok); save(r);
+  const ci = COURSES.find(c => c.id === S.cid), complete=rate===1?"perfect":rate>=.8?"pass":"";
+  const msg = rate===1?"完璧":rate>=.8?"8割で合格":"答え合わせを見て、また挑戦しよう。";
+  const hasNext = !!planRounds(S.cid,S.lv)[S.no];
+  app.innerHTML = `<div class="card newresult ${complete}" style="text-align:center"><h1>${ci.name}・${LV[S.lv]} 第${S.no}回</h1>
+  <p class="big">${S.ok} / ${S.n}</p><p><b>${msg}</b></p><p class="sub">🔥 ${dy.streak}日つづけて練習中</p>
+  ${ttOK() && got ? `<p class="note">🪙 単語トラベルのコイン +${got}</p>` : ""}
+  <div class="row" style="justify-content:center;margin-top:10px">${hasNext ? '<button class="main" id="advance">次の回へ ▶</button>' : ""}<button id="again">もう一度</button><button id="rounds">回を選ぶ</button><button id="hm">コースを選ぶ</button></div></div>`;
+  $("#advance")?.addEventListener("click",()=>start(S.cid,S.lv,S.no+1));
+  $("#again").onclick = () => start(S.cid, S.lv,S.no);
+  $("#rounds").onclick = () => rounds(S.cid,S.lv);
+  $("#hm").onclick = home;
+  window.scrollTo(0, 0);
+}
+const WRITE2 = [
+ {kind:"英文要約", target:"45〜55語を目安に、主な内容を自分の言葉でまとめよう。",
+  text:"Some libraries have started lending tools as well as books. This gives people a chance to complete small repairs without buying expensive equipment that they may use only once. It can also bring new visitors into the library. However, lending tools requires more work than lending books. Staff have to check whether each tool is safe when it comes back, and some users need help learning how to use it. To deal with these issues, one library created short instruction videos and set aside time for safety checks. The project is popular, though the library needs additional staff during busy weeks.",
+  points:"利点（買わずに使える・新しい利用者）と課題（安全点検・使い方の支援）の両方を書いた？",
+  model:"Some libraries lend tools so that people can make repairs without buying costly equipment. The service may attract new users, but staff must check returned tools and teach people to use them safely. Instruction videos and scheduled checks help, although extra staff may be needed during busy periods."},
+ {kind:"英文要約", target:"45〜55語を目安に、主な内容を自分の言葉でまとめよう。",
+  text:"At some schools, students help look after small gardens. Supporters say this allows children to see where food comes from and gives classes a practical way to learn about plants. Students who do not usually work together can share jobs like collecting seeds and keeping records. Yet these projects can be hard to keep running in the summer, when many students are away. Some schools invite families to help on a rotating schedule. Others grow plants that need less water. The choice depends on the local climate and the number of people who can volunteer.",
+  points:"学ぶ機会と協力の利点、夏の維持の難しさ、対策を書いた？",
+  model:"School gardens help children learn how food grows and encourage them to cooperate. However, looking after plants during the summer holidays can be difficult. Depending on their climate and the number of available volunteers, schools may ask families to take turns helping or choose plants that need less water."},
+ {kind:"意見を書く", target:"80〜100語を目安に、自分の意見と理由を二つ書こう。",
+  text:"Should towns provide more free places where teenagers can study or meet after school? Points: cost / safety / access",
+  points:"最初に賛成・反対を明示し、二つの異なる理由とそれぞれの説明を添えた？",
+  model:"I think towns should provide more free places for teenagers to use after school. First, not every student has a quiet place to study at home. A public room with desks and internet access would give those students a better chance to finish their work. Second, shared spaces can help young people meet others with similar interests without paying for a cafe. For example, they could start a reading group or plan a volunteer event. Towns could control costs by using rooms that are already available in libraries and community centers."},
+ {kind:"意見を書く", target:"80〜100語を目安に、自分の意見と理由を二つ書こう。",
+  text:"Should more stores offer a discount to customers who bring their own containers? Points: waste / convenience / business costs",
+  points:"二つの理由が同じ話の言い換えになっていない？ 具体例や対策はある？",
+  model:"I think more stores should offer discounts to people who bring their own containers. First, this would encourage customers to use the same containers many times. If fewer cups and boxes are thrown away, stores can produce less waste. Second, some stores may spend less money on packaging. They can share part of that saving with customers through a small discount. Using personal containers can be difficult during busy times, so stores should start with simple items such as drinks. This would make the change easier for both workers and customers."}
+];
+function writingHome(){
+  stopAll();
+  app.innerHTML = `<div class="card"><h1>2級レベル・書く練習</h1><p class="sub">オリジナルの自主練習です。答案は送信せず、自動採点も行いません。</p><div class="lvls">${WRITE2.map((p,i)=>`<button data-wr="${i}">${p.kind} ${1+i%2}</button>`).join("")}</div><p><button id="bk">← コースへ戻る</button></p></div>`;
+  $("#bk").onclick=home; app.querySelectorAll("[data-wr]").forEach(b=>b.onclick=()=>writingOne(+b.dataset.wr));
+  window.scrollTo(0,0);
+}
+function writingOne(i){
+  const p = WRITE2[i];
+  app.innerHTML = `<div class="card"><h1>${p.kind}</h1><p>${esc(p.target)}</p><div class="passage en">${esc(p.text)}</div>
+    <p><label for="draft">自分の英文</label><textarea id="draft" class="en" spellcheck="false" rows="8" style="display:block;width:100%;font:inherit" placeholder="ここに書く（画面を離れると消えます）"></textarea></p>
+    <p id="words" aria-live="polite">0語</p><details><summary>書いたあとに、確認ポイントと解答例を見る</summary><p>${esc(p.points)}</p><p class="en">${esc(p.model)}</p></details>
+    <p><button id="bk">← 書く練習の一覧へ戻る</button></p></div>`;
+  $("#draft").oninput=()=>{$("#words").textContent=($("#draft").value.match(/[A-Za-z]+(?:[-'’][A-Za-z]+)*/g)||[]).length+"語";};
+  $("#bk").onclick=writingHome;
+  window.scrollTo(0,0);
+}
+if (!window.KYU) app.innerHTML = "<p>問題の読みこみに失敗しました。ページを読み込み直してね。</p>"; else home();
+}
+</script>
+</body>
+</html>
