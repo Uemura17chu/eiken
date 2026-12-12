@@ -104,6 +104,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}f
 <script src="expansion2.js?v=20261211a"></script>
 <script src="expansion7.js?v=20261213a"></script>
 <script src="pre1-bridge.js?v=20261213a"></script>
+<script src="listening-expansion.js?v=20261213a"></script>
 <script>
 {
 const KEY = "tt_kyu_v1", SET_N = 5;
@@ -113,9 +114,9 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const
 const LV = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級", "p1":"準1級" };
 const LV_ORDER = ["5","4","3","p2","2","p1"];
 const COURSES = [
-  { id:"L2", skill:"listen", name:"会話の返事を選ぶ", desc:"話しかけられたら、何て返す？", lv:["5","4","3","p2"] },
-  { id:"L3", skill:"listen", name:"会話から情報をつかむ", desc:"2人の会話を聞いて、質問に答える", lv:["5","4","3","p2"] },
-  { id:"L4", skill:"listen", name:"短い話を聞きとる", desc:"お知らせや話を聞いて答える", lv:["4","3","p2"] },
+  { id:"L2", skill:"listen", name:"会話の返事を選ぶ", desc:"話しかけられたら、何て返す？", lv:["5","4","3","p2","2"] },
+  { id:"L3", skill:"listen", name:"会話から情報をつかむ", desc:"2人の会話を聞いて、質問に答える", lv:["5","4","3","p2","2"] },
+  { id:"L4", skill:"listen", name:"短い話を聞きとる", desc:"お知らせや話を聞いて答える", lv:["4","3","p2","2"] },
   { id:"R1", skill:"read", name:"単語・文法", desc:"（　）に合うことばを選ぶ", lv:["5","4","3","p2","2"] },
   { id:"R2", skill:"read", name:"会話の続き", desc:"会話を読んで、合う返事を選ぶ", lv:["5","4","3","p2","2"] },
   { id:"R3", skill:"read", name:"語順を組み立てる", desc:"タイルをならべて英文を作る", lv:["5","4","3","p2","2"] },
@@ -149,8 +150,27 @@ function loadVoices(){ try{ voices = speechSynthesis.getVoices().filter(v => /^e
 loadVoices(); try{ speechSynthesis.onvoiceschanged = loadVoices; }catch(e){}
 const FEM = /jenny|aria|samantha|zira|female|woman|susan|karen|ava|allison|google us english/i, MAL = /guy|david|alex|fred|male|man|mark|tom|daniel|aaron/i;
 function pickVoice(g){ const re = g === "m" ? MAL : FEM; return voices.find(v => re.test(v.name)) || voices[0] || null; }
-let playToken = 0, curAudio = null;
-function stopAll(){ playToken++; try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ curAudio.pause(); curAudio = null; } }
+let playToken = 0, curAudio = null, packedCleanup = null;
+const packedAudio = new Map();
+function warmRecorded(id){
+  const spec = window.EIKEN_REC_PACKS?.[id];
+  if (!spec || packedAudio.has(id)) return packedAudio.get(id);
+  const [pack,start,size,clips] = spec;
+  let entry;
+  entry = fetch("audio/"+pack,{headers:{Range:"bytes="+start+"-"+(start+size-1)}})
+  .then(async response=>{
+    if(!response.ok) throw new Error("audio fetch");
+    let buf=await response.arrayBuffer();
+    if(response.status===200) buf=buf.slice(start,start+size);
+    else if(response.status!==206 || !response.headers.get("Content-Range")?.startsWith("bytes "+start+"-"+(start+size-1)+"/")) throw new Error("audio range");
+    if(buf.byteLength!==size) throw new Error("audio length");
+    return Object.fromEntries(Object.entries(clips).map(([f,[pos,n]])=>[f,new Blob([buf.slice(pos,pos+n)],{type:"audio/mpeg"})]));
+  }).catch(error=>{if(packedAudio.get(id)===entry) packedAudio.delete(id);throw error;});
+  packedAudio.set(id,entry);
+  if(packedAudio.size>12) packedAudio.delete(packedAudio.keys().next().value);
+  return entry;
+}
+function stopAll(){ playToken++; try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ curAudio.pause(); curAudio = null; } if (packedCleanup) packedCleanup(); }
 const missing = new Set();
 function speakTTS(text, g, tok){ return new Promise(res => {
   if (tok !== playToken) return res();
@@ -163,6 +183,22 @@ function speakTTS(text, g, tok){ return new Promise(res => {
 function playOne(file, text, g, tok){ return new Promise(res => {
   if (tok !== playToken) return res();
   if (!file || missing.has(file)) return speakTTS(text, g, tok).then(res);
+  const packedId=(S?.lv==="p2" || S?.lv==="2") && window.EIKEN_REC_LOOKUP?.[file];
+  if(packedId){
+    warmRecorded(packedId).then(blobs=>{
+      if(tok!==playToken) return res();
+      const uri=URL.createObjectURL(blobs[file]);
+      const a=new Audio(uri); curAudio=a;
+      const done=()=>{if(packedCleanup===done) packedCleanup=null;URL.revokeObjectURL(uri);res();};
+      packedCleanup=done;
+      a.onended=done;
+      let failed=false;
+      const fallback=()=>{if(failed)return;failed=true;if(tok===playToken)speakTTS(text,g,tok).then(done);else done();};
+      a.onerror=fallback;
+      a.play().catch(fallback);
+    },()=>speakTTS(text,g,tok).then(res));
+    return;
+  }
   const a = new Audio("audio/" + file); curAudio = a;
   a.onended = () => res();
   a.onerror = () => { missing.add(file); speakTTS(text, g, tok).then(res); };
@@ -220,9 +256,18 @@ function planRounds(cid, chosen){
   if(!pools[chosen].length) return [];
   const of=n=>{const l=LV_ORDER[idx-n];return l && pools[l]?.length ? l : chosen;};
   const pattern=[of(2),of(1),of(1),of(1),...Array(6).fill(chosen)];
-  const pos={}, used=new Set();
+  const repeatReview = (chosen==="p2" || chosen==="2") && cid.startsWith("L");
+  const pos={}, used=new Set(), usedRound=new Set();
   const take=l=>{
     const bank=pools[l];
+    if (repeatReview && l!==chosen) {
+      for(let i=0;i<bank.length;i++) {
+        const at=pos[l]||0; pos[l]=at+1;
+        const item=bank[at%bank.length];
+        if(!usedRound.has(item.unique)){usedRound.add(item.unique);return item;}
+      }
+      return null;
+    }
     while((pos[l]||0)<bank.length){
       const at=pos[l]||0;pos[l]=at+1;const item=bank[at];
       if(!used.has(item.unique)){used.add(item.unique);return item;}
@@ -231,6 +276,7 @@ function planRounds(cid, chosen){
   };
   const rounds=[];
   for(let i=0;i<(chosen==="p1"?1:10);i++){
+    usedRound.clear();
     const items=pattern.map(l=>take(l));
     if(items.some(x=>!x)) break;
     rounds.push(items);
@@ -270,6 +316,7 @@ function show(){
   if (S.i >= S.items.length) return result();
   const it = S.items[S.i];
   S.answered = false; S.qi = 0; S.reveal = null;
+  if(S.cid.startsWith("L") && (S.lv==="p2" || S.lv==="2")){warmRecorded(it.id)?.catch(()=>{});warmRecorded(S.items[S.i+1]?.id)?.catch(()=>{});}
   ({ L2: showL2, L3: showL3, L4: showL3, R1: showR1, R2: showR2, R3: showR3, R4: showR4 })[S.cid](it);
   addChk();
   window.scrollTo(0, 0);
