@@ -90,6 +90,11 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}f
 .rounds button[data-state="pass"],.newresult.pass{background:#dcf8df;border-color:#9dc9a2;color:#153e21}
 .rounds button[data-state="perfect"],.newresult.perfect{background:#236748;border-color:#236748;color:white}
 .rounds button:disabled{opacity:.65;cursor:default}.rounds small{font-size:.78em}
+/* 問題文・本文の英単語：さわるとその1語だけ発音（2026-12-13 上村先生。選択肢は対象外） */
+.w{cursor:pointer;border-bottom:2px dotted rgba(63,157,251,.55);border-radius:4px;-webkit-tap-highlight-color:rgba(63,157,251,.25)}
+.w:hover{background:rgba(63,157,251,.14)}
+.w.speaking{background:rgba(63,157,251,.3)}
+.wordhint{font-size:13px;color:var(--sub);margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -110,6 +115,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 12px 24px}f
 const KEY = "tt_kyu_v1", SET_N = 5;
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// 問題文・本文の英語を、1語ずつさわれる形にする（選択肢には使わない）。さわっても答えの選択・採点は起きない
+const wds = s => String(s).split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/).map((p, i) => i % 2 ? `<span class="w" role="button" tabindex="0" aria-label="発音：${esc(p)}" data-w="${esc(p)}">${esc(p)}</span>` : esc(p)).join("");
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LV = { "5":"5級", "4":"4級", "3":"3級", "p2":"準2級", "2":"2級", "p1":"準1級" };
 const LV_ORDER = ["5","4","3","p2","2","p1"];
@@ -204,6 +211,26 @@ function playOne(file, text, g, tok){ return new Promise(res => {
   a.onerror = () => { missing.add(file); speakTTS(text, g, tok).then(res); };
   a.play().catch(() => { missing.add(file); speakTTS(text, g, tok).then(res); });
 }); }
+/* 単語1語だけの発音（2026-12-13）：単語トラベルの音読さんの単語音声を使う（同じサイト内の Tango-test/tango_travel/audio/w/w_＜SHA-1の先頭10けた＞.mp3）。
+   なければ端末の声。出題音声・「もう一度聞く」とは別。 */
+const TT_WORD_AUDIO = "../Tango-test/tango_travel/audio/w/";
+async function sha10(t){ const b = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 10); }
+function tryWordFile(t, tok){ return new Promise(async res => { try { if (!(window.crypto && crypto.subtle)) return res(false); const a = new Audio(TT_WORD_AUDIO + "w_" + await sha10(t) + ".mp3"); if (tok !== playToken) return res(true); curAudio = a; a.onerror = () => res(false); a.onplaying = () => res(true); a.play().catch(() => res(false)); } catch(e){ res(false); } }); }
+async function speakWord(w){
+  stopAll(); const tok = playToken; w = w.replace(/’/g,"'"); const low = w.toLowerCase(), cap = low.charAt(0).toUpperCase() + low.slice(1);
+  for (const t of [...new Set([w, low, cap])]){ if (tok !== playToken) return; if (await tryWordFile(t, tok)) return; }
+  if (tok === playToken) speakTTS(w, "f", tok);
+}
+function onWordTap(e){
+  if(e.type==="keydown" && (e.repeat || (e.key!=="Enter" && e.key!==" "))) return;
+  const el=e.target.closest?.(".w[data-w]");
+  if(!el) return;
+  e.preventDefault(); el.classList.add("speaking");
+  setTimeout(()=>el.classList.remove("speaking"),600);
+  speakWord(el.dataset.w);
+}
+document.addEventListener("click",onWordTap);
+document.addEventListener("keydown",onWordTap);
 async function playSeq(list){ stopAll(); const tok = playToken;
   for (const [file, text, g, gap] of list){ if (tok !== playToken) return; await playOne(file, text, g, tok); await new Promise(r => setTimeout(r, gap ?? 450)); } }
 
@@ -353,7 +380,7 @@ function showL2(it){
     $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; const kk = +x.dataset.k; x.querySelector(".en").textContent = it.o[kk]; if (kk === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
     $("#tx").remove();
     $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3>
-    <div class="script"><p class="en">🗨 ${esc(it.a)}</p><p class="en">→ ${esc(it.o[it.ans])}</p></div>
+    <div class="script"><p class="en">🗨 ${wds(it.a)}</p><p class="en">→ ${esc(it.o[it.ans])}</p></div>
     <p class="key">🔑 ${esc(it.key)}</p><div class="row"><button class="play" id="pk">🔊 話しかけだけ聞く</button><button class="play" id="pa">🔊 正しい返事を聞く</button></div>
     </div>` + nextBtn();
     $("#pk").onclick = () => playSeq([[it.id + "_a.mp3", it.a, it.v]]);
@@ -371,7 +398,7 @@ function showL3(it){
   const order = shuffle([0, 1, 2, 3]);
   app.innerHTML = header() + `<div class="card"><p class="qtext">${isTalk ? "会話" : "英語の話"}と質問を聞いて、答えを選ぼう。</p>
   <div class="row" style="margin-top:8px"><button class="play" id="pl">🔊 もう一度聞く</button><button id="sq">質問の文を見る</button></div>
-  <p class="en qtext" id="qq" style="display:none">Q. ${esc(it.q)}</p>
+  <p class="en qtext" id="qq" style="display:none">Q. ${wds(it.q)}</p>
   <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(it.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
   $("#pl").onclick = () => playSeq(seq());
   $("#sq").onclick = () => { $("#qq").style.display = ""; $("#sq").remove(); };
@@ -381,7 +408,7 @@ function showL3(it){
     stopAll(); const ok = k === it.ans; mark(ok);
     $("#ops").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.k === it.ans) x.classList.add("ok"); else if (x === b) x.classList.add("ng"); });
     $("#qq").style.display = ""; $("#sq")?.remove();
-    const script = isTalk ? it.d.map(l => `<p class="en"><b>${l[0] === "m" ? "♂" : "♀"}</b> ${esc(l[1])}</p>`).join("") : `<p class="en">${esc(it.s)}</p>`;
+    const script = isTalk ? it.d.map(l => `<p class="en"><b>${l[0] === "m" ? "♂" : "♀"}</b> ${wds(l[1])}</p>`).join("") : `<p class="en">${wds(it.s)}</p>`;
     $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "❌ おしい！"}</h3>
     <p>答え：<span class="en"><b>${esc(it.o[it.ans])}</b></span></p><div class="script">${script}</div>
     <p class="sub">英文を見ながら、もう一度聞いてみよう。</p><button class="play" id="pa">🔊 英文を見ながら聞く</button></div>` + nextBtn();
@@ -399,7 +426,7 @@ function r1Mode(){
   if (t >= 2 && l <= t - 1) return "letters"; // 3級以上めざす人が下の級 → つづり
   return "choose";
 }
-function sentHTML(t, fill){ return esc(t).replace("(   )", `<span class="blank">${fill ? esc(fill) : "&nbsp;"}</span>`); }
+function sentHTML(t, fill){ return t.split("(   )").map(wds).join(`<span class="blank">${fill ? esc(fill) : "&nbsp;"}</span>`); }
 function showR1(it){
   const mode = r1Mode(), ans = it.o[it.ans];
   if (mode === "choose"){
@@ -436,7 +463,7 @@ function fbR1(ok, it){
 // R2 会話の続き
 function showR2(it){
   const order = shuffle([0, 1, 2, 3]);
-  const dlg = fill => it.d.map(l => `<div><b>${l[0]}:</b><span class="en">${l[1].includes("(   )") ? sentHTML(l[1], fill) : esc(l[1])}</span></div>`).join("");
+  const dlg = fill => it.d.map(l => `<div><b>${l[0]}:</b><span class="en">${l[1].includes("(   )") ? sentHTML(l[1], fill) : wds(l[1])}</span></div>`).join("");
   app.innerHTML = header() + `<div class="card"><p class="qtext">会話の（　）に合うものを選ぼう。</p><div class="dlg" id="dl">${dlg()}</div>
   <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(it.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
   const pick = (k, b) => {
@@ -462,7 +489,7 @@ function showR3(it){
   const w = toWords(it.en);
   tilesQ(header() + `<div class="card"><p class="qtext">日本語に合うように、タイルを順にタップしよう。</p><p class="sent">${esc(it.ja)}</p>`,
     w.list, null, w.end, ok => {
-      $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "✔ できた！（まちがいあり）"}</h3><p class="en" style="font-size:20px"><b>${esc(it.en)}</b></p><button class="play" id="pa">🔊 聞く</button></div>` + nextBtn();
+      $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><h3>${ok ? "⭕ " + praise() : "✔ できた！（まちがいあり）"}</h3><p class="en" style="font-size:20px"><b>${wds(it.en)}</b></p><button class="play" id="pa">🔊 聞く</button></div>` + nextBtn();
       $("#pa").onclick = () => playSeq([[readAudio(it), it.en, "f"]]);
       playSeq([[readAudio(it), it.en, "f"]]);
       bindNext();
@@ -512,9 +539,9 @@ function showR4(it){
   let qi = 0;
   const draw = () => {
     const q = it.qs[qi], order = shuffle([0, 1, 2, 3]);
-    app.innerHTML = header() + `<div class="card"><p class="qtext">${esc(it.title)}を読んで、質問に答えよう。</p><div class="passage en with-scene">${readingScene(it.id)}<b>${esc(it.text.split("\n")[0])}</b>
-${esc(it.text.split("\n").slice(1).join("\n"))}</div>
-    <p class="en qtext">Q${(it.originalIndex ?? qi) + 1}. ${esc(q.q)}</p>
+    app.innerHTML = header() + `<div class="card"><p class="qtext">${esc(it.title)}を読んで、質問に答えよう。</p><div class="passage en with-scene">${readingScene(it.id)}<b>${wds(it.text.split("\n")[0])}</b>
+${wds(it.text.split("\n").slice(1).join("\n"))}</div>
+    <p class="en qtext">Q${(it.originalIndex ?? qi) + 1}. ${wds(q.q)}</p>
     <div class="opts" id="ops">${order.map((k, j) => `<button class="opt" data-k="${k}"><span class="no">${j + 1}</span><span class="en">${esc(q.o[k])}</span></button>`).join("")}</div><div id="fb"></div></div>`;
     S.qi = qi; S.answered = false;
     const pick = (k, b) => {
